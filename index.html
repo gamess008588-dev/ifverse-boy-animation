@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ifverse Style — 2D/3D Анимация</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #03050a;
+    color: #eaf2ff;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stage-wrap {
+    position: relative;
+    width: min(100vw, 177.78vh);
+    height: min(100vh, 56.25vw);
+    background: #050811;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.92);
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .overlay-start {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(10, 22, 46, 0.72), rgba(3, 5, 10, 0.95));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    z-index: 10;
+    transition: opacity 0.55s ease;
+  }
+  .overlay-start.hidden { opacity: 0; pointer-events: none; }
+  .badge {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: #5eead4;
+    border: 1px solid rgba(94, 234, 212, 0.4);
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(94, 234, 212, 0.08);
+  }
+  .title {
+    font-size: clamp(22px, 3.6vw, 46px);
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 0.02em;
+    max-width: 82%;
+    line-height: 1.15;
+    text-shadow: 0 0 32px rgba(34, 211, 238, 0.42);
+  }
+  .sub-hint {
+    font-size: 13px;
+    color: #94a3b8;
+    letter-spacing: 0.04em;
+  }
+  .btn {
+    cursor: pointer;
+    border: none;
+    background: linear-gradient(135deg, #06b6d4, #3b82f6);
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 13px 36px;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+    box-shadow: 0 10px 32px rgba(6, 182, 212, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(6, 182, 212, 0.65); }
+  .controls {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(to top, rgba(3, 5, 10, 0.9), transparent);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    z-index: 5;
+  }
+  .stage-wrap:hover .controls { opacity: 1; }
+  .ctrl-btn {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctrl-btn.active { border-color: #22d3ee; color: #67e8f9; }
+  .progress-bar {
+    flex: 1;
+    height: 5px;
+    background: rgba(255,255,255,0.16);
+    border-radius: 99px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22d3ee, #60a5fa, #a78bfa);
+  }
+  .time-label { font-size: 12px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="stage-wrap">
+  <canvas id="c" width="1280" height="720"></canvas>
+
+  <div class="overlay-start" id="startOverlay">
+    <div class="badge">Ifverse • 2D / 3D Edition</div>
+    <div class="title">ЧТО, ЕСЛИ ТВОЯ РЕАКЦИЯ СТАЛА В 10 РАЗ БЫСТРЕЕ?</div>
+    <div class="sub-hint">С 3D-окружением, тряской камеры, орбитами и русской озвучкой</div>
+    <button class="btn" id="playBtn">▶ СМОТРЕТЬ</button>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="toggleBtn">Пауза</button>
+    <button class="ctrl-btn" id="restartBtn">Сначала</button>
+    <button class="ctrl-btn active" id="voiceBtn">🔊 Озвучка</button>
+    <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="time-label" id="timeLabel">0:00 / 1:36</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1280, H = 720;
+const DURATION = 96;
+
+let playing = false;
+let voiceEnabled = true;
+let t = 0;
+let lastTs = 0;
+let audioCtx = null;
+let droneGain = null;
+let lastSceneIdx = -1;
+let shakeMag = 0;
+let flashAlpha = 0;
+let catchTriggered = false;
+
+const SCENES = [
+  { start: 0,  end: 7.5,  tag: 'СЦЕНА 01', text: 'Обычный человек реагирует на мир за двести пятьдесят миллисекунд.', sub: 'Обычный человек реагирует за 250 миллисекунд.' },
+  { start: 7.5, end: 15.0, tag: 'СЦЕНА 02', text: 'Но однажды всё вокруг внезапно замирает. Звук становится глухим.', sub: 'Но однажды всё вокруг... внезапно замирает.' },
+  { start: 15.0, end: 23.0, tag: 'СЦЕНА 03', text: 'Ты смотришь на часы. Секундная стрелка будто перестала двигаться.', sub: 'Секундная стрелка будто перестала двигаться.' },
+  { start: 23.0, end: 31.0, tag: 'СЦЕНА 04', text: 'Твоя реакция теперь двадцать пять миллисекунд. В десять раз быстрее.', sub: 'Твоя реакция теперь — 25 мс. В 10 раз быстрее.' },
+  { start: 31.0, end: 39.5, tag: 'СЦЕНА 05', text: 'На кухне падает кружка. Другие даже не успевают моргнуть.', sub: 'На кухне падает кружка. Никто не успевает моргнуть.' },
+  { start: 39.5, end: 48.0, tag: 'СЦЕНА 06', text: 'А ты спокойно тянешь руку и ловишь её в сантиметре от пола.', sub: 'Ты ловишь её в сантиметре от пола.' },
+  { start: 48.0, end: 56.5, tag: 'СЦЕНА 07', text: 'На улице идёт дождь. Но для тебя каждая капля висит в воздухе.', sub: 'Для тебя каждая капля дождя висит в воздухе.' },
+  { start: 56.5, end: 64.5, tag: 'СЦЕНА 08', text: 'Сначала кажется, что это суперсила. Ты всегда на шаг впереди.', sub: 'Сначала кажется, что это суперсила.' },
+  { start: 64.5, end: 72.5, tag: 'СЦЕНА 09', text: 'Но через неделю ты понимаешь, что люди вокруг говорят слишком медленно.', sub: 'Но люди вокруг говорят слишком медленно...' },
+  { start: 72.5, end: 80.5, tag: 'СЦЕНА 10', text: 'Каждая секунда растягивается в бесконечное ожидание.', sub: 'Каждая секунда растягивается в бесконечность.' },
+  { start: 80.5, end: 88.5, tag: 'СЦЕНА 11', text: 'Мир превращается в застывшую трёхмерную фотографию.', sub: 'Мир превращается в застывшую 3D-фотографию.' },
+  { start: 88.5, end: 96.0, tag: 'ФИНАЛ',    text: 'Самое страшное — не скорость. А тишина, в которой ты остался один.', sub: 'Самое страшное — не скорость. А тишина, в которой ты остался.' },
+];
+
+// Math helpers
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+
+// --- Audio Engine (Drone + SFX) ---
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const drone1 = audioCtx.createOscillator();
+  const drone2 = audioCtx.createOscillator();
+  const filter = audioCtx.createBiquadFilter();
+  droneGain = audioCtx.createGain();
+  drone1.type = 'sawtooth';
+  drone2.type = 'triangle';
+  drone1.frequency.value = 55;
+  drone2.frequency.value = 82.4;
+  filter.type = 'lowpass';
+  filter.frequency.value = 180;
+  droneGain.gain.value = 0.035;
+  drone1.connect(filter);
+  drone2.connect(filter);
+  filter.connect(droneGain);
+  droneGain.connect(audioCtx.destination);
+  drone1.start();
+  drone2.start();
+}
+
+function playImpact(freq = 120, dur = 0.45, vol = 0.22) {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(32, audioCtx.currentTime + dur);
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + dur);
+}
+
+function playPing(freq = 640, dur = 0.25, vol = 0.09) {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(freq * 1.15, audioCtx.currentTime + dur);
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + dur);
+}
+
+// --- Russian Voiceover (Web Speech API) ---
+function speak(text) {
+  if (!voiceEnabled || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ru-RU';
+  u.rate = 0.94;
+  u.pitch = 0.85;
+  u.volume = 0.95;
+  const voices = window.speechSynthesis.getVoices();
+  const ru = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+  if (ru) u.voice = ru;
+  window.speechSynthesis.speak(u);
+}
+
+// --- 3D Starfield / Tunnel particles ---
+const stars3D = Array.from({ length: 120 }, () => ({
+  x: (Math.random() - 0.5) * 1800,
+  y: (Math.random() - 0.5) * 1000,
+  z: Math.random() * 1400 + 80
+}));
+
+// --- 3D Rotating Orbital Rings (Окружность) ---
+function draw3DRing(cx, cy, radius, tiltX, rotY, color, lineWidth = 2.5, dash = []) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  const segs = 72;
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    let x = Math.cos(a) * radius;
+    let y = 0;
+    let z = Math.sin(a) * radius;
+    // Rotate Y
+    const x1 = x * Math.cos(rotY) - z * Math.sin(rotY);
+    const z1 = x * Math.sin(rotY) + z * Math.cos(rotY);
+    // Tilt X
+    const y2 = y * Math.cos(tiltX) - z1 * Math.sin(tiltX);
+    const z2 = y * Math.sin(tiltX) + z1 * Math.cos(tiltX);
+    const fov = 620 / (620 + z2);
+    const sx = cx + x1 * fov;
+    const sy = cy + y2 * fov;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// --- 3D Floating Cube wireframe ---
+function draw3DCube(cx, cy, size, rx, ry, color) {
+  const pts = [
+    [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+    [-1,-1, 1],[1,-1, 1],[1,1, 1],[-1,1, 1]
+  ].map(([x,y,z]) => {
+    x *= size; y *= size; z *= size;
+    const x1 = x*Math.cos(ry) - z*Math.sin(ry);
+    const z1 = x*Math.sin(ry) + z*Math.cos(ry);
+    const y2 = y*Math.cos(rx) - z1*Math.sin(rx);
+    const z2 = y*Math.sin(rx) + z1*Math.cos(rx);
+    const p = 520 / (520 + z2 + 220);
+    return [cx + x1*p, cy + y2*p];
+  });
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (const [a,b] of edges) {
+    ctx.moveTo(pts[a][0], pts[a][1]);
+    ctx.lineTo(pts[b][0], pts[b][1]);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// --- 3D Tunnel / Starfield ---
+function draw3DStarfield(speed) {
+  for (const s of stars3D) {
+    s.z -= speed;
+    if (s.z < 60) {
+      s.z = 1400;
+      s.x = (Math.random() - 0.5) * 1800;
+      s.y = (Math.random() - 0.5) * 1000;
+    }
+    const f = 420 / s.z;
+    const sx = W / 2 + s.x * f;
+    const sy = H / 2 + s.y * f;
+    const r = clamp((1 - s.z / 1400) * 3.4, 0.5, 3.4);
+    const alpha = clamp((1 - s.z / 1400) * 0.85, 0.05, 0.85);
+    ctx.fillStyle = `rgba(125, 211, 252, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// --- Lightning / Energy arcs ---
+function drawArc(x1, y1, x2, y2, color, amp = 14) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  const steps = 6;
+  for (let i = 1; i < steps; i++) {
+    const k = i / steps;
+    ctx.lineTo(
+      lerp(x1, x2, k) + (Math.random() - 0.5) * amp,
+      lerp(y1, y2, k) + (Math.random() - 0.5) * amp
+    );
+  }
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// --- 2D Boy Character (from user's reference photo) ---
+function drawBoy(x, y, scale, time, opts = {}) {
+  const {
+    blink = false,
+    lookX = 0,
+    shock = 0,
+    armRaise = 0,
+    glow = 0.5,
+    eyeFlare = 0,
+    walk = 0
+  } = opts;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const breathe = Math.sin(time * 2.4) * 2.5;
+  const legSwing = Math.sin(time * 5.2) * 14 * walk;
+
+  // Floor shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.52)';
+  ctx.beginPath();
+  ctx.ellipse(0, 198, 56, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Back aura glow
+  if (glow > 0) {
+    const grad = ctx.createRadialGradient(0, 10, 12, 0, 10, 210);
+    grad.addColorStop(0, `rgba(34, 211, 238, ${0.28 * glow})`);
+    grad.addColorStop(0.5, `rgba(59, 130, 246, ${0.1 * glow})`);
+    grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 10, 210, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // LEGS (Dark blue jeans)
+  ctx.fillStyle = '#1b314f';
+  ctx.strokeStyle = '#0d192b';
+  ctx.lineWidth = 2.5;
+  roundRect(-29, 86, 25, 96 - legSwing * 0.15, 9); ctx.fill(); ctx.stroke();
+  roundRect(4, 86, 25, 96 + legSwing * 0.15, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(147, 197, 253, 0.14)';
+  roundRect(-23, 94, 8, 72, 4); ctx.fill();
+  roundRect(10, 94, 8, 72, 4); ctx.fill();
+
+  // SHOES (White sneakers)
+  ctx.fillStyle = '#eef2f7';
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 2;
+  roundRect(-34, 178 - legSwing * 0.15, 34, 17, 7); ctx.fill(); ctx.stroke();
+  roundRect(2, 178 + legSwing * 0.15, 35, 17, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#cbd5e1';
+  roundRect(-34, 190 - legSwing * 0.15, 34, 5, 2); ctx.fill();
+  roundRect(2, 190 + legSwing * 0.15, 35, 5, 2); ctx.fill();
+
+  // TORSO
+  ctx.save();
+  ctx.translate(0, breathe);
+
+  // White T-shirt
+  ctx.fillStyle = '#f1f5f9';
+  roundRect(-22, -2, 44, 92, 8); ctx.fill();
+
+  // Open light blue-grey button-up shirt
+  ctx.fillStyle = '#8fa3b8';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-36, 0); ctx.lineTo(-10, -2); ctx.lineTo(-12, 92); ctx.lineTo(-36, 90);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(36, 0); ctx.lineTo(10, -2); ctx.lineTo(12, 92); ctx.lineTo(36, 90);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Buttons
+  ctx.fillStyle = '#e2e8f0';
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.arc(-14, 18 + i * 19, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // Collar
+  ctx.fillStyle = '#9db0c4';
+  ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(-6, 8); ctx.lineTo(-16, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(6, 8); ctx.lineTo(16, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Pocket
+  ctx.strokeStyle = 'rgba(30,41,59,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(16, 22, 13, 15);
+
+  // LEFT ARM (rolled sleeve)
+  ctx.save();
+  ctx.translate(-35, 8);
+  ctx.rotate(0.08 + Math.sin(time * 2.2) * 0.03 - walk * Math.sin(time * 5.2) * 0.25);
+  ctx.fillStyle = '#8fa3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+  roundRect(-14, -4, 19, 44, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#a6b8ca';
+  roundRect(-15, 34, 21, 9, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ecc0a1';
+  roundRect(-11, 42, 14, 34, 6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-4, 80, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // RIGHT ARM (can reach out)
+  ctx.save();
+  ctx.translate(35, 8);
+  ctx.rotate(-0.08 - armRaise * 1.18 + walk * Math.sin(time * 5.2) * 0.25);
+  ctx.fillStyle = '#8fa3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+  roundRect(-5, -4, 19, 44, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#a6b8ca';
+  roundRect(-6, 34, 21, 9, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ecc0a1';
+  roundRect(-3, 42, 14, 34, 6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(4, 80, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // NECK
+  ctx.fillStyle = '#e5b493';
+  roundRect(-10, -16, 20, 20, 5); ctx.fill();
+
+  // HEAD
+  ctx.save();
+  ctx.translate(0, -54);
+
+  // Ears
+  ctx.fillStyle = '#e7b999'; ctx.strokeStyle = '#5c3c28'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(-34, 3, 7, 11, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(34, 3, 7, 11, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Face
+  ctx.fillStyle = '#f0c7a8'; ctx.strokeStyle = '#4a3121'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.ellipse(0, 0, 32, 37, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Hair (short brown fade)
+  ctx.fillStyle = '#523826';
+  ctx.beginPath();
+  ctx.moveTo(-31, -8);
+  ctx.quadraticCurveTo(-34, -36, -12, -40);
+  ctx.quadraticCurveTo(4, -44, 24, -36);
+  ctx.quadraticCurveTo(34, -29, 31, -8);
+  ctx.quadraticCurveTo(22, -22, 6, -24);
+  ctx.quadraticCurveTo(-16, -24, -31, -8);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#684832';
+  ctx.beginPath(); ctx.ellipse(-2, -33, 21, 9, -0.06, 0, Math.PI * 2); ctx.fill();
+
+  // Eyebrows
+  ctx.strokeStyle = '#3d281a'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+  const browLift = shock * 4.5;
+  ctx.beginPath();
+  ctx.moveTo(-19, -9 - browLift); ctx.lineTo(-7, -10 - browLift);
+  ctx.moveTo(7, -10 - browLift); ctx.lineTo(19, -9 - browLift);
+  ctx.stroke();
+
+  // Eyes
+  if (blink) {
+    ctx.strokeStyle = '#1f1610'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-17, 1); ctx.lineTo(-9, 1); ctx.moveTo(9, 1); ctx.lineTo(17, 1); ctx.stroke();
+  } else {
+    const eyeH = 4.2 + shock * 2.2;
+    if (shock > 0.2) {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(-13 + lookX, 1, 6.2, eyeH + 1.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(13 + lookX, 1, 6.2, eyeH + 1.2, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = eyeFlare > 0.3 ? '#06b6d4' : '#23160f';
+    ctx.beginPath(); ctx.ellipse(-13 + lookX, 1, 3.8, eyeH, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(13 + lookX, 1, 3.8, eyeH, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = eyeFlare > 0.3 ? '#cffafe' : '#ffffff';
+    ctx.beginPath(); ctx.arc(-11.5 + lookX, -0.5, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14.5 + lookX, -0.5, 1.5, 0, Math.PI * 2); ctx.fill();
+
+    // Neon eye glow when superpower active
+    if (eyeFlare > 0.3) {
+      ctx.save();
+      ctx.globalAlpha = eyeFlare * 0.65;
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath(); ctx.arc(-13 + lookX, 1, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(13 + lookX, 1, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Nose & Mouth
+  ctx.strokeStyle = '#b98666'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(0, 3); ctx.quadraticCurveTo(2, 11, -1, 13); ctx.stroke();
+  ctx.strokeStyle = '#7c4e38'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  if (shock > 0.5) {
+    ctx.fillStyle = '#5c3426';
+    ctx.ellipse(0, 22, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.moveTo(-7, 21); ctx.quadraticCurveTo(0, 23.5, 7, 21); ctx.stroke();
+  }
+
+  ctx.restore(); // head
+  ctx.restore(); // torso
+  ctx.restore(); // character
+}
+
+// --- HUD (Circular timer, BPM ring, subtitles) ---
+function drawHUD(scene) {
+  ctx.save();
+
+  // Top-left circular timer ring
+  const rx = 58, ry = 62, rr = 22;
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#22d3ee';
+  ctx.beginPath();
+  ctx.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + (t / DURATION) * Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#e0f2fe';
+  ctx.font = '700 11px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(Math.round((t / DURATION) * 100) + '%', rx, ry + 4);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#22d3ee';
+  ctx.font = '800 13px "Segoe UI", sans-serif';
+  ctx.fillText(scene.tag, 94, 58);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+  ctx.font = '500 12px "Segoe UI", sans-serif';
+  ctx.fillText(t < 5 ? 'BPM: 72' : 'BPM: ' + Math.round(118 + Math.sin(t * 7) * 8), 94, 75);
+
+  // Top-right speed HUD
+  ctx.textAlign = 'right';
+  ctx.fillStyle = t < 5 ? '#94a3b8' : '#67e8f9';
+  ctx.font = '700 13px "Segoe UI", sans-serif';
+  ctx.fillText('РЕАКЦИЯ: ' + (t < 5 ? '250 ms' : '25 ms (x10)'), W - 40, 56);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(W - 190, 66, 150, 5);
+  const ratio = t < 5 ? 0.14 : Math.min(1, 0.14 + (t - 5) * 0.35);
+  ctx.fillStyle = t < 5 ? '#94a3b8' : '#22d3ee';
+  ctx.fillRect(W - 190, 66, 150 * ratio, 5);
+
+  // Bottom gradient + subtitle
+  const subGrad = ctx.createLinearGradient(0, H - 155, 0, H);
+  subGrad.addColorStop(0, 'rgba(3,5,10,0)');
+  subGrad.addColorStop(1, 'rgba(3,5,10,0.9)');
+  ctx.fillStyle = subGrad;
+  ctx.fillRect(0, H - 155, W, 155);
+
+  ctx.textAlign = 'center';
+  ctx.font = '700 27px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)';
+  ctx.shadowBlur = 14;
+  ctx.fillText(scene.sub, W / 2, H - 62);
+  ctx.restore();
+}
+
+function drawFrame(dt) {
+  const scene = SCENES.find(s => t >= s.start && t < s.end) || SCENES[SCENES.length - 1];
+  const sceneIdx = SCENES.indexOf(scene);
+  const st = t - scene.start;
+
+  // Trigger scene events (SFX, camera shake, flash, voiceover)
+  if (playing && sceneIdx !== lastSceneIdx) {
+    lastSceneIdx = sceneIdx;
+    shakeMag = sceneIdx === 1 ? 14 : sceneIdx === 3 ? 12 : 6;
+    flashAlpha = sceneIdx === 1 ? 0.45 : 0.22;
+    if (sceneIdx === 1) playImpact(140, 0.55, 0.28);
+    else playPing(480 + sceneIdx * 75, 0.3, 0.08);
+    speak(scene.text);
+  }
+
+  // Decay shake & flash
+  shakeMag = Math.max(0, shakeMag - dt * 26);
+  flashAlpha = Math.max(0, flashAlpha - dt * 1.4);
+
+  const sx = (Math.random() - 0.5) * shakeMag + Math.sin(t * 1.7) * 1.8;
+  const sy = (Math.random() - 0.5) * shakeMag + Math.cos(t * 1.3) * 1.4;
+
+  // Background
+  const bg = ctx.createRadialGradient(W / 2, H * 0.45, 60, W / 2, H * 0.5, 860);
+  bg.addColorStop(0, '#0e1d3b');
+  bg.addColorStop(0.6, '#070e1e');
+  bg.addColorStop(1, '#020408');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 3D Starfield / Tunnel
+  draw3DStarfield(t < 5 ? 1.5 : (t < 29.5 ? 7.5 : 0.6));
+
+  // Camera shake wrapper
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  // Perspective 3D grid floor
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
+  ctx.lineWidth = 1;
+  const horizon = 490;
+  for (let i = -9; i <= 9; i++) {
+    ctx.beginPath();
+    ctx.moveTo(W / 2 + i * 65, horizon);
+    ctx.lineTo(W / 2 + i * 260, H);
+    ctx.stroke();
+  }
+  const scrollZ = (t * (t < 5 ? 20 : 85)) % 45;
+  for (let i = 0; i < 8; i++) {
+    const yy = horizon + Math.pow(i + scrollZ / 45, 1.8) * 11;
+    if (yy > H) continue;
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+  }
+
+  // 3D Floating Cubes in background
+  draw3DCube(210, 210, 48, t * 0.6, t * 0.8, 'rgba(34,211,238,0.22)');
+  draw3DCube(W - 210, 240, 56, -t * 0.5, t * 0.7, 'rgba(167,139,250,0.22)');
+
+  // Scene camera & character state (mapped across 96s / 12 scenes)
+  let camZoom = 1, boyX = W / 2, boyY = 415, shock = 0, armRaise = 0, lookX = 0, eyeFlare = 0, walk = 0;
+
+  if (t < 7.5) {
+    camZoom = lerp(1.0, 1.12, st / 7.5);
+    walk = 0.3;
+  } else if (t < 23.0) {
+    camZoom = lerp(1.12, 1.32, (t - 7.5) / 15.5);
+    shock = easeOut((t - 7.5) / 2.2);
+    eyeFlare = easeOut((t - 7.5) / 2.6);
+  } else if (t < 31.0) {
+    camZoom = 1.18 + Math.sin(st * 1.1) * 0.04;
+    shock = 0.65;
+    eyeFlare = 1;
+  } else if (t < 48.0) {
+    camZoom = 1.24;
+    boyX = W / 2 - 95;
+    lookX = 2.8;
+    armRaise = easeOut((t - 38.0) / 2.4);
+    shock = 0.5;
+    eyeFlare = 1;
+    if (t > 41.0 && !catchTriggered) {
+      catchTriggered = true;
+      shakeMag = 18;
+      flashAlpha = 0.35;
+      playImpact(180, 0.35, 0.25);
+    }
+  } else if (t < 88.5) {
+    camZoom = lerp(1.14, 0.98, (t - 48.0) / 40.5);
+    walk = (t >= 56.5 && t < 72.5) ? 0.2 : 0;
+    eyeFlare = 0.65;
+  } else {
+    camZoom = lerp(1.12, 0.84, st / 7.5);
+  }
+
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-W / 2, -H / 2);
+
+  // 3D Orbital Rings (Окружности) around the boy!
+  draw3DRing(boyX, boyY + 120, 210, 1.28, t * 0.7, 'rgba(34, 211, 238, 0.45)', 2.5);
+  draw3DRing(boyX, boyY + 120, 260, 1.28, -t * 0.45, 'rgba(167, 139, 250, 0.28)', 1.5, [10, 12]);
+  if (t >= 5) {
+    draw3DRing(boyX, boyY - 10, 165, 0.55, t * 1.1, 'rgba(103, 232, 249, 0.55)', 2, [18, 10]);
+  }
+
+  // Big watermark text behind character
+  if (t < 7.5) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(148,163,184,0.07)';
+    ctx.font = '900 180px "Segoe UI", sans-serif';
+    ctx.fillText('250 ms', W / 2, 310);
+  } else if (t >= 23.0 && t < 31.0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(34,211,238,0.13)';
+    ctx.font = '900 190px "Segoe UI", sans-serif';
+    ctx.fillText('25 ms', W / 2, 305);
+  }
+
+  // Draw the 2D Boy
+  drawBoy(boyX, boyY, 1.32, t, {
+    blink: (t % 3.6 > 3.45),
+    lookX, shock, armRaise, eyeFlare, walk,
+    glow: t >= 5 ? 1.0 : 0.4
+  });
+
+  // Scene 5-6: Falling mug + energy lightning arcs
+  if (t >= 31.0 && t < 48.0) {
+    const catchT = clamp((t - 34.0) / 7.5, 0, 1);
+    const mugX = boyX + 168 - catchT * 42;
+    const mugY = lerp(170, 396, easeOut(catchT));
+    // Holographic target circle around mug
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mugX, mugY, 34 + Math.sin(t * 14) * 3, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.save();
+    ctx.translate(mugX, mugY);
+    ctx.rotate(lerp(-0.9, 0, easeOut(catchT)));
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+    roundRect(-16, -20, 32, 38, 5); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(16, 0, 9, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    ctx.restore();
+
+    if (catchT > 0.75) {
+      drawArc(boyX + 115, boyY + 2, mugX, mugY, '#67e8f9', 18);
+    }
+  }
+
+  // Scene 7-11: Frozen glowing droplets
+  if (t >= 48.0 && t < 88.5) {
+    for (let i = 0; i < 42; i++) {
+      const rx = (i * 137) % W;
+      const ry = (i * 89 + st * 14) % (H - 100);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.5)';
+      ctx.beginPath(); ctx.ellipse(rx, ry, 2.2, 8, -0.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.restore(); // camera zoom
+  ctx.restore(); // camera shake
+
+  // Impact white/cyan flash
+  if (flashAlpha > 0) {
+    ctx.fillStyle = `rgba(165, 243, 252, ${flashAlpha})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Vignette
+  const vig = ctx.createRadialGradient(W / 2, H / 2, 340, W / 2, H / 2, 760);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.68)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // Letterbox
+  ctx.fillStyle = '#020408';
+  ctx.fillRect(0, 0, W, 22);
+  ctx.fillRect(0, H - 22, W, 22);
+
+  drawHUD(scene);
+}
+
+function fmt(sec) {
+  const s = Math.floor(sec);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (playing) {
+    t += dt;
+    if (t >= DURATION) {
+      t = DURATION;
+      playing = false;
+      document.getElementById('toggleBtn').textContent = 'Смотреть';
+    }
+  }
+
+  drawFrame(dt);
+  document.getElementById('progressFill').style.width = `${(t / DURATION) * 100}%`;
+  document.getElementById('timeLabel').textContent = `${fmt(t)} / ${fmt(DURATION)}`;
+  requestAnimationFrame(loop);
+}
+
+// Controls
+const overlay = document.getElementById('startOverlay');
+document.getElementById('playBtn').onclick = () => {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  overlay.classList.add('hidden');
+  t = 0; lastSceneIdx = -1; catchTriggered = false; playing = true;
+  document.getElementById('toggleBtn').textContent = 'Пауза';
+};
+document.getElementById('toggleBtn').onclick = () => {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (t >= DURATION) { t = 0; lastSceneIdx = -1; catchTriggered = false; }
+  playing = !playing;
+  if (!playing && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  document.getElementById('toggleBtn').textContent = playing ? 'Пауза' : 'Продолжить';
+};
+document.getElementById('restartBtn').onclick = () => {
+  initAudio();
+  t = 0; lastSceneIdx = -1; catchTriggered = false; playing = true;
+  document.getElementById('toggleBtn').textContent = 'Пауза';
+};
+document.getElementById('voiceBtn').onclick = (e) => {
+  voiceEnabled = !voiceEnabled;
+  e.target.classList.toggle('active', voiceEnabled);
+  e.target.textContent = voiceEnabled ? '🔊 Озвучка' : '🔇 Без звука';
+  if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+};
+document.getElementById('progressBar').onclick = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  t = clamp((e.clientX - rect.left) / rect.width, 0, 1) * DURATION;
+  lastSceneIdx = -1;
+  catchTriggered = false;
+};
+
+drawFrame(0.016);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

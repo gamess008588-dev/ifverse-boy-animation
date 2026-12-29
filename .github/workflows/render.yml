@@ -1,0 +1,58 @@
+name: Render Animation to MP4
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright & ffmpeg
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Record HTML animation to MP4
+        run: |
+          node -e "
+          const { chromium } = require('playwright');
+          const { execSync } = require('child_process');
+          const path = require('path');
+          const fs = require('fs');
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const context = await browser.newContext({
+              viewport: { width: 1280, height: 720 },
+              recordVideo: { dir: 'videos/', size: { width: 1280, height: 720 } }
+            });
+            const page = await context.newPage();
+            const fileUrl = 'file://' + path.resolve('index.html');
+            await page.goto(fileUrl);
+            await page.click('#playBtn');
+            await page.waitForTimeout(97000);
+            await context.close();
+            await browser.close();
+
+            const files = fs.readdirSync('videos').filter(f => f.endsWith('.webm'));
+            execSync('ffmpeg -y -i videos/' + files[0] + ' -c:v libx264 -pix_fmt yuv420p output.mp4', { stdio: 'inherit' });
+          })();
+          "
+
+      - name: Upload MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifverse-boy-animation-mp4
+          path: output.mp4

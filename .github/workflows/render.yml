@@ -24,7 +24,7 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Record HTML animation to MP4
+      - name: Record HTML animation to MP4 (72s)
         run: |
           node -e "
           const { chromium } = require('playwright');
@@ -39,10 +39,9 @@ jobs:
               recordVideo: { dir: 'videos/', size: { width: 1280, height: 720 } }
             });
             const page = await context.newPage();
-            const fileUrl = 'file://' + path.resolve('index.html');
-            await page.goto(fileUrl);
+            await page.goto('file://' + path.resolve('index.html'));
             await page.click('#playBtn');
-            await page.waitForTimeout(97000);
+            await page.waitForTimeout(73000);
             await context.close();
             await browser.close();
 

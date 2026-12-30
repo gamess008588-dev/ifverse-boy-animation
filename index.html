@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Ifverse — Что, если реакция в 10 раз быстрее?</title>
+<title>Ifverse — Что, если реакция в 10 раз быстрее? (Pure HTML)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -21,105 +21,62 @@
     width: min(100vw, 177.78vh);
     height: min(100vh, 56.25vw);
     background: #050811;
-    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.95);
     overflow: hidden;
   }
   canvas { width: 100%; height: 100%; display: block; }
   .overlay-start {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at center, rgba(10, 20, 42, 0.62), rgba(2, 4, 8, 0.94));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    z-index: 10;
-    transition: opacity 0.5s ease;
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(10,20,42,0.7), rgba(2,4,8,0.95));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; z-index: 10; transition: opacity 0.5s ease;
   }
   .overlay-start.hidden { opacity: 0; pointer-events: none; }
   .badge {
-    font-size: 12px;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: #67e8f9;
-    border: 1px solid rgba(103, 232, 249, 0.45);
-    padding: 6px 16px;
-    border-radius: 999px;
-    background: rgba(6, 182, 212, 0.14);
+    font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase;
+    color: #67e8f9; border: 1px solid rgba(103,232,249,0.45);
+    padding: 6px 16px; border-radius: 999px; background: rgba(6,182,212,0.14);
   }
   .title {
-    font-size: clamp(22px, 3.6vw, 46px);
-    font-weight: 900;
-    text-align: center;
-    max-width: 82%;
-    line-height: 1.12;
-    text-shadow: 0 4px 32px rgba(0, 0, 0, 0.9);
+    font-size: clamp(22px, 3.6vw, 46px); font-weight: 900; text-align: center;
+    max-width: 82%; line-height: 1.12; text-shadow: 0 4px 32px rgba(0,0,0,0.9);
   }
   .btn {
-    cursor: pointer;
-    border: none;
+    cursor: pointer; border: none;
     background: linear-gradient(135deg, #06b6d4, #3b82f6);
-    color: #fff;
-    font-weight: 800;
-    font-size: 16px;
-    padding: 13px 38px;
-    border-radius: 999px;
-    letter-spacing: 0.06em;
-    box-shadow: 0 10px 32px rgba(6, 182, 212, 0.5);
-    transition: transform 0.15s ease;
+    color: #fff; font-weight: 800; font-size: 16px; padding: 13px 38px;
+    border-radius: 999px; letter-spacing: 0.06em;
+    box-shadow: 0 10px 32px rgba(6,182,212,0.5);
   }
-  .btn:hover { transform: translateY(-2px); }
   .controls {
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    padding: 10px 18px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: linear-gradient(to top, rgba(2, 4, 8, 0.92), transparent);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    z-index: 5;
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 10px 18px; display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(to top, rgba(2,4,8,0.92), transparent);
+    opacity: 0; transition: opacity 0.25s ease; z-index: 5;
   }
   .stage-wrap:hover .controls { opacity: 1; }
   .ctrl-btn {
-    background: rgba(255,255,255,0.12);
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 6px;
-    padding: 5px 11px;
-    font-size: 12px;
-    cursor: pointer;
-    white-space: nowrap;
+    background: rgba(255,255,255,0.12); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+    padding: 5px 11px; font-size: 12px; cursor: pointer; white-space: nowrap;
   }
   .ctrl-btn.active { border-color: #22d3ee; color: #67e8f9; }
   .progress-bar {
-    flex: 1;
-    height: 5px;
-    background: rgba(255,255,255,0.18);
-    border-radius: 99px;
-    overflow: hidden;
-    cursor: pointer;
+    flex: 1; height: 5px; background: rgba(255,255,255,0.18);
+    border-radius: 99px; overflow: hidden; cursor: pointer;
   }
-  .progress-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #22d3ee, #60a5fa, #a78bfa);
-  }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22d3ee, #60a5fa, #a78bfa); }
   .time-label { font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <div class="stage-wrap">
   <canvas id="c" width="1280" height="720"></canvas>
-
   <div class="overlay-start" id="startOverlay">
-    <div class="badge">IFVERSE • STORY ENGINE</div>
+    <div class="badge">IFVERSE • PURE HTML 2D</div>
     <div class="title">ЧТО, ЕСЛИ ТВОЯ РЕАКЦИЯ СТАЛА В 10 РАЗ БЫСТРЕЕ?</div>
     <button class="btn" id="playBtn">▶ СМОТРЕТЬ</button>
   </div>
-
   <div class="controls">
     <button class="ctrl-btn" id="toggleBtn">Пауза</button>
     <button class="ctrl-btn" id="restartBtn">Сначала</button>
@@ -135,57 +92,38 @@ const ctx = canvas.getContext('2d');
 const W = 1280, H = 720;
 const DURATION = 72;
 
-// Real illustrated 2D scenes
-const imgPaths = {
-  kitchen: 'scenes/scene1.jpg',
-  street:  'scenes/scene2.jpg',
-  closeup: 'scenes/scene3.jpg',
-  finale:  'scenes/scene4.jpg',
-};
-const imgs = {};
-for (const [k, src] of Object.entries(imgPaths)) {
-  const im = new Image();
-  im.src = src;
-  imgs[k] = im;
-}
-
-// Fast Ifverse-style shots with highlighted keywords
 const SHOTS = [
-  { start: 0,  end: 6,  img: 'closeup', tag: 'ВОПРОС',     z0: 1.05, z1: 1.18, x0: 0,   x1: -15, y0: 0,   y1: -10, ms: 250, shake: 0,  accent: '250',      say: 'Обычный человек реагирует за двести пятьдесят миллисекунд.', text: 'Обычный человек реагирует за 250 мс.' },
-  { start: 6,  end: 13, img: 'closeup', tag: 'СДВИГ',      z0: 1.18, z1: 1.32, x0: -15, x1: 12,  y0: -10, y1: -18, ms: 120, shake: 12, accent: 'замирает', say: 'Но однажды всё вокруг внезапно замирает.', text: 'Но однажды всё вокруг замирает.' },
-  { start: 13, end: 21, img: 'kitchen', tag: 'УСКОРЕНИЕ',  z0: 1.04, z1: 1.20, x0: -30, x1: 18,  y0: 0,   y1: 0,   ms: 25,  shake: 10, accent: '10',       say: 'Твоя реакция теперь в десять раз быстрее. Двадцать пять миллисекунд.', text: 'Твоя реакция в 10 раз быстрее.' },
-  { start: 21, end: 29, img: 'kitchen', tag: 'МОМЕНТ',     z0: 1.22, z1: 1.10, x0: 20,  x1: -12, y0: 8,   y1: -10, ms: 25,  shake: 14, accent: 'кружку',   say: 'Ты ловишь падающую кружку, ещё не успев подумать.', text: 'Ты ловишь кружку, не успев подумать.' },
-  { start: 29, end: 37, img: 'street',  tag: 'УЛИЦА',      z0: 1.02, z1: 1.16, x0: 0,   x1: 24,  y0: 0,   y1: -10, ms: 25,  shake: 6,  accent: 'дождь',    say: 'На улице идёт дождь. Но для тебя каждая капля висит в воздухе.', text: 'На улице дождь висит в воздухе.' },
-  { start: 37, end: 45, img: 'street',  tag: 'ТОЛПА',      z0: 1.16, z1: 1.28, x0: 24,  x1: -20, y0: -10, y1: 6,   ms: 25,  shake: 3,  accent: 'застыли',  say: 'Люди вокруг застыли посреди шага, словно статуи.', text: 'Люди вокруг застыли посреди шага.' },
-  { start: 45, end: 53, img: 'closeup', tag: 'ЦЕНА',       z0: 1.08, z1: 1.24, x0: 0,   x1: -10, y0: 0,   y1: -14, ms: 25,  shake: 5,  accent: 'медленно', say: 'Но через неделю ты понимаешь. Все говорят слишком медленно.', text: 'Но люди говорят слишком медленно.' },
-  { start: 53, end: 62, img: 'finale',  tag: 'ТИШИНА',     z0: 1.04, z1: 1.18, x0: -18, x1: 18,  y0: 6,   y1: -10, ms: 25,  shake: 0,  accent: 'фото',     say: 'Весь город превращается в застывшую фотографию.', text: 'Весь город — застывшее фото.' },
-  { start: 62, end: 72, img: 'finale',  tag: 'ФИНАЛ',      z0: 1.18, z1: 1.02, x0: 18,  x1: 0,   y0: -10, y1: 0,   ms: 25,  shake: 0,  accent: 'тишина',   say: 'Самое страшное — не скорость. А тишина, в которой ты остался один.', text: 'Страшна не скорость. А тишина.' },
+  { start: 0,  end: 8,  env: 'closeup', tag: 'ВОПРОС',    ms: 250, shake: 0,  accent: '250',      say: 'Обычный человек реагирует за двести пятьдесят миллисекунд.', text: 'Обычный человек реагирует за 250 мс.' },
+  { start: 8,  end: 16, env: 'closeup', tag: 'СДВИГ',     ms: 120, shake: 12, accent: 'замирает', say: 'Но однажды всё вокруг внезапно замирает.', text: 'Но однажды всё вокруг замирает.' },
+  { start: 16, end: 25, env: 'kitchen', tag: 'КУХНЯ',     ms: 25,  shake: 10, accent: '10',       say: 'Твоя реакция теперь в десять раз быстрее. Двадцать пять миллисекунд.', text: 'Твоя реакция в 10 раз быстрее.' },
+  { start: 25, end: 34, env: 'kitchen', tag: 'МОМЕНТ',    ms: 25,  shake: 14, accent: 'кружку',   say: 'Ты ловишь падающую кружку, ещё не успев подумать.', text: 'Ты ловишь кружку, не успев подумать.' },
+  { start: 34, end: 43, env: 'street',  tag: 'УЛИЦА',     ms: 25,  shake: 6,  accent: 'дождь',    say: 'На улице идёт дождь. Но для тебя каждая капля висит в воздухе.', text: 'На улице дождь висит в воздухе.' },
+  { start: 43, end: 52, env: 'street',  tag: 'ПРОХОЖИЕ',  ms: 25,  shake: 3,  accent: 'застыли',  say: 'Люди вокруг застыли посреди шага, словно статуи.', text: 'Люди вокруг застыли посреди шага.' },
+  { start: 52, end: 62, env: 'rooftop', tag: 'ГОРОД',     ms: 25,  shake: 0,  accent: 'фото',     say: 'Весь город превращается в застывшую фотографию.', text: 'Весь город — застывшее фото.' },
+  { start: 62, end: 72, env: 'rooftop', tag: 'ФИНАЛ',     ms: 25,  shake: 0,  accent: 'тишина',   say: 'Самое страшное — не скорость. А тишина, в которой ты остался один.', text: 'Страшна не скорость. А тишина.' },
 ];
 
-let playing = false;
-let voiceEnabled = true;
-let t = 0;
-let lastTs = 0;
-let lastIdx = -1;
-let shakeMag = 0;
-let flashAlpha = 0;
-let audioCtx = null;
+let playing = false, voiceEnabled = true, t = 0, lastTs = 0, lastIdx = -1;
+let shakeMag = 0, flashAlpha = 0, audioCtx = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
+const easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 
-const dust = Array.from({ length: 55 }, (_, i) => ({
-  x: (i * 97) % W, y: (i * 61) % H,
-  r: 1 + (i % 3) * 0.8, s: 6 + (i % 5) * 4, a: 0.14 + (i % 4) * 0.1
-}));
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
 
 function initAudio() {
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const o1 = audioCtx.createOscillator();
-  const o2 = audioCtx.createOscillator();
-  const f = audioCtx.createBiquadFilter();
-  const g = audioCtx.createGain();
+  const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+  const f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
   o1.type = 'sawtooth'; o1.frequency.value = 55;
   o2.type = 'triangle'; o2.frequency.value = 82.4;
   f.type = 'lowpass'; f.frequency.value = 175;
@@ -196,65 +134,322 @@ function initAudio() {
 
 function playHit(freq = 120) {
   if (!audioCtx || audioCtx.state !== 'running') return;
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.type = 'sine';
   o.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  o.frequency.exponentialRampToValueAtTime(32, audioCtx.currentTime + 0.42);
+  o.frequency.exponentialRampToValueAtTime(32, audioCtx.currentTime + 0.4);
   g.gain.setValueAtTime(0.22, audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.42);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
   o.connect(g); g.connect(audioCtx.destination);
-  o.start(); o.stop(audioCtx.currentTime + 0.42);
+  o.start(); o.stop(audioCtx.currentTime + 0.4);
 }
 
 function speak(text) {
   if (!voiceEnabled || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU';
-  u.rate = 0.96;
-  u.pitch = 0.86;
+  u.lang = 'ru-RU'; u.rate = 0.96; u.pitch = 0.86;
   const ru = window.speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
   if (ru) u.voice = ru;
   window.speechSynthesis.speak(u);
 }
 
-function drawCover(img, zoom, ox, oy, alpha = 1) {
-  if (!img || !img.complete || !img.naturalWidth) return;
+// --- Analog Wall Clock ---
+function drawClock(x, y, r, frozen, time) {
   ctx.save();
-  ctx.globalAlpha = alpha;
-  const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight) * zoom;
-  const dw = img.naturalWidth * scale;
-  const dh = img.naturalHeight * scale;
-  ctx.drawImage(img, (W - dw) / 2 + ox, (H - dh) / 2 + oy, dw, dh);
+  ctx.translate(x, y);
+  ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath(); ctx.arc(0, 0, r - 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (r - 16), Math.sin(a) * (r - 16));
+    ctx.lineTo(Math.cos(a) * (r - 9), Math.sin(a) * (r - 9));
+    ctx.stroke();
+  }
+  const sec = frozen ? 1.8 : time * 1.4;
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(-1.1) * (r * 0.45), Math.sin(-1.1) * (r * 0.45)); ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(0.4) * (r * 0.68), Math.sin(0.4) * (r * 0.68)); ctx.stroke();
+  ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(sec) * (r * 0.78), Math.sin(sec) * (r * 0.78)); ctx.stroke();
   ctx.restore();
+}
+
+// --- 2D Boy Character (exact reference outfit) ---
+function drawBoy(x, y, scale, time, opts = {}) {
+  const { blink = false, shock = 0, armRaise = 0, eyeFlare = 0, backView = false, walk = 0 } = opts;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  const breathe = Math.sin(time * 2.4) * 2;
+  const leg = Math.sin(time * 5) * 10 * walk;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(0, 198, 52, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Legs (dark jeans)
+  ctx.fillStyle = '#1b314f'; ctx.strokeStyle = '#0d192b'; ctx.lineWidth = 2.4;
+  roundRect(-29, 86, 25, 96 - leg * 0.15, 9); ctx.fill(); ctx.stroke();
+  roundRect(4, 86, 25, 96 + leg * 0.15, 9); ctx.fill(); ctx.stroke();
+  // Sneakers
+  ctx.fillStyle = '#f1f5f9'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+  roundRect(-34, 178 - leg * 0.15, 34, 17, 7); ctx.fill(); ctx.stroke();
+  roundRect(2, 178 + leg * 0.15, 35, 17, 7); ctx.fill(); ctx.stroke();
+
+  ctx.save();
+  ctx.translate(0, breathe);
+
+  if (backView) {
+    // Back of light blue-grey shirt
+    ctx.fillStyle = '#8fa3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+    roundRect(-36, -2, 72, 92, 10); ctx.fill(); ctx.stroke();
+    // Arms
+    roundRect(-50, 6, 17, 70, 7); ctx.fill(); ctx.stroke();
+    roundRect(33, 6, 17, 70, 7); ctx.fill(); ctx.stroke();
+    // Head back
+    ctx.fillStyle = '#523826'; ctx.strokeStyle = '#2d1e14';
+    ctx.beginPath(); ctx.ellipse(0, -54, 32, 37, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else {
+    // White tee
+    ctx.fillStyle = '#f1f5f9'; roundRect(-22, -2, 44, 92, 8); ctx.fill();
+    // Open light blue-grey shirt
+    ctx.fillStyle = '#8fa3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-10, -2); ctx.lineTo(-12, 92); ctx.lineTo(-36, 90); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(10, -2); ctx.lineTo(12, 92); ctx.lineTo(36, 90); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Left arm
+    ctx.save(); ctx.translate(-35, 8); ctx.rotate(0.08 + walk * Math.sin(time * 5) * 0.2);
+    ctx.fillStyle = '#8fa3b8'; roundRect(-14, -4, 19, 44, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ecc0a1'; roundRect(-11, 40, 14, 34, 6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-4, 78, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    // Right arm (reaches out to catch mug)
+    ctx.save(); ctx.translate(35, 8); ctx.rotate(-0.08 - armRaise * 1.15);
+    ctx.fillStyle = '#8fa3b8'; roundRect(-5, -4, 19, 44, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ecc0a1'; roundRect(-3, 40, 14, 34, 6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(4, 78, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // Neck & Head
+    ctx.fillStyle = '#e5b493'; roundRect(-10, -16, 20, 20, 5); ctx.fill();
+    ctx.save(); ctx.translate(0, -54);
+    ctx.fillStyle = '#e7b999'; ctx.strokeStyle = '#5c3c28'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(-34, 3, 7, 11, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(34, 3, 7, 11, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f0c7a8'; ctx.strokeStyle = '#4a3121'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 32, 37, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Hair
+    ctx.fillStyle = '#523826';
+    ctx.beginPath();
+    ctx.moveTo(-31, -8); ctx.quadraticCurveTo(-34, -36, -12, -40);
+    ctx.quadraticCurveTo(4, -44, 24, -36); ctx.quadraticCurveTo(34, -29, 31, -8);
+    ctx.quadraticCurveTo(22, -22, 6, -24); ctx.quadraticCurveTo(-16, -24, -31, -8);
+    ctx.closePath(); ctx.fill();
+    // Brows & Eyes
+    ctx.strokeStyle = '#3d281a'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+    const b = shock * 4.5;
+    ctx.beginPath(); ctx.moveTo(-19, -9 - b); ctx.lineTo(-7, -10 - b); ctx.moveTo(7, -10 - b); ctx.lineTo(19, -9 - b); ctx.stroke();
+    if (blink) {
+      ctx.strokeStyle = '#1f1610'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-17, 1); ctx.lineTo(-9, 1); ctx.moveTo(9, 1); ctx.lineTo(17, 1); ctx.stroke();
+    } else {
+      ctx.fillStyle = eyeFlare > 0.3 ? '#06b6d4' : '#23160f';
+      ctx.beginPath(); ctx.ellipse(-13, 1, 4.2, 4.8 + shock * 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(13, 1, 4.2, 4.8 + shock * 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = eyeFlare > 0.3 ? '#cffafe' : '#fff';
+      ctx.beginPath(); ctx.arc(-11.5, -0.5, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(14.5, -0.5, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = '#7c4e38'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    if (shock > 0.45) { ctx.fillStyle = '#5c3426'; ctx.ellipse(0, 22, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.moveTo(-7, 21); ctx.quadraticCurveTo(0, 23.5, 7, 21); ctx.stroke(); }
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// --- Background Person (Mother / Pedestrian) ---
+function drawPerson(x, y, s, coatColor, umbrella = false) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#0f172a';
+  roundRect(-14, 70, 12, 60, 5); ctx.fill();
+  roundRect(2, 70, 12, 60, 5); ctx.fill();
+  ctx.fillStyle = coatColor;
+  roundRect(-22, 0, 44, 76, 10); ctx.fill();
+  ctx.fillStyle = '#e2bfa3';
+  ctx.beginPath(); ctx.arc(0, -18, 17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3b2820';
+  ctx.beginPath(); ctx.arc(0, -24, 17, Math.PI, Math.PI * 2); ctx.fill();
+  if (umbrella) {
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(18, 22); ctx.lineTo(18, -56); ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(18, -42, 46, Math.PI, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// --- Environment 1: Moody Closeup Room ---
+function drawCloseupEnv(time, k, frozen) {
+  const g = ctx.createRadialGradient(W / 2, H * 0.45, 50, W / 2, H * 0.5, 820);
+  g.addColorStop(0, '#12264a'); g.addColorStop(1, '#04070f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Subtle doorframe
+  ctx.fillStyle = 'rgba(2,6,18,0.55)'; ctx.fillRect(90, 90, 260, 580);
+  // Blurred analog clock behind boy
+  ctx.save(); ctx.globalAlpha = 0.65; drawClock(980, 250, 96, frozen, time); ctx.restore();
+  drawBoy(W / 2, 480, lerp(2.05, 2.25, k), time, {
+    blink: (time % 3.8 > 3.65),
+    shock: frozen ? 0.8 : 0.15,
+    eyeFlare: frozen ? 0.9 : 0
+  });
+}
+
+// --- Environment 2: Kitchen with Mom & Falling Mug ---
+function drawKitchenEnv(time, k) {
+  // Wall
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1e293b'); bg.addColorStop(1, '#0f172a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // Morning window + warm sunbeam
+  ctx.fillStyle = '#fef3c7'; ctx.fillRect(140, 110, 230, 210);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 10; ctx.strokeRect(140, 110, 230, 210);
+  ctx.beginPath(); ctx.moveTo(255, 110); ctx.lineTo(255, 320); ctx.moveTo(140, 215); ctx.lineTo(370, 215); ctx.stroke();
+  const beam = ctx.createLinearGradient(240, 120, 680, 620);
+  beam.addColorStop(0, 'rgba(253,230,138,0.22)'); beam.addColorStop(1, 'rgba(253,230,138,0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath(); ctx.moveTo(140, 110); ctx.lineTo(370, 110); ctx.lineTo(760, 720); ctx.lineTo(300, 720); ctx.closePath(); ctx.fill();
+  // Cabinets & counters
+  ctx.fillStyle = '#334155'; ctx.fillRect(460, 110, 240, 150); ctx.fillRect(80, 400, 480, 220);
+  ctx.fillStyle = '#475569'; ctx.fillRect(72, 390, 496, 20);
+  // Toaster
+  ctx.fillStyle = '#94a3b8'; roundRect(150, 344, 70, 46, 8); ctx.fill();
+  // Wall clock (stopped)
+  drawClock(820, 185, 52, true, time);
+  // Floor
+  ctx.fillStyle = '#1e2430'; ctx.fillRect(0, 600, W, 120);
+  // Dining table
+  ctx.fillStyle = '#5c4033'; ctx.fillRect(780, 440, 380, 24); ctx.fillRect(810, 464, 24, 150); ctx.fillRect(1110, 464, 24, 150);
+  // Frozen Mom in background
+  drawPerson(1000, 330, 1.35, '#a38972', false);
+  // Coffee pot in mom's hand
+  ctx.fillStyle = '#3f2a1d'; roundRect(952, 360, 28, 34, 6); ctx.fill();
+  // Boy lunging to catch mug
+  const reach = easeOut((k - 0.15) * 1.4);
+  drawBoy(590, 410, 1.25, time, { shock: 0.6, armRaise: reach, eyeFlare: 0.9 });
+  // Falling mug + frozen coffee droplets
+  const mugY = lerp(280, 410, reach);
+  const mugX = 760 - reach * 28;
+  ctx.save(); ctx.translate(mugX, mugY); ctx.rotate(lerp(-0.9, -0.1, reach));
+  ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+  roundRect(-16, -20, 32, 38, 5); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(16, 0, 8, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  // Frozen coffee splash drops
+  ctx.fillStyle = '#5c341d';
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath(); ctx.arc(-22 + i * 10, -28 - (i % 3) * 14, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// --- Environment 3: Rainy City Street with Pedestrians ---
+function drawStreetEnv(time, k) {
+  const sky = ctx.createLinearGradient(0, 0, 0, 480);
+  sky.addColorStop(0, '#0f172a'); sky.addColorStop(1, '#1e3a5f');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 480);
+  // Wet road
+  ctx.fillStyle = '#111827'; ctx.fillRect(0, 480, W, 240);
+  // Storefront buildings left & right
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 110, 320, 390); ctx.fillRect(940, 90, 340, 410);
+  ctx.fillStyle = '#273549'; ctx.fillRect(280, 180, 180, 320); ctx.fillRect(820, 190, 160, 310);
+  // Warm lit windows
+  ctx.fillStyle = 'rgba(253,224,71,0.55)';
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      ctx.fillRect(36 + c * 78, 150 + r * 86, 46, 54);
+      ctx.fillRect(980 + c * 86, 130 + r * 92, 48, 58);
+    }
+  }
+  // Streetlamps + warm cones
+  [360, 900].forEach(lx => {
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(lx, 170, 10, 330);
+    ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(lx + 5, 170, 14, 0, Math.PI * 2); ctx.fill();
+    const cone = ctx.createRadialGradient(lx + 5, 170, 10, lx + 5, 380, 220);
+    cone.addColorStop(0, 'rgba(253,230,138,0.24)'); cone.addColorStop(1, 'rgba(253,230,138,0)');
+    ctx.fillStyle = cone; ctx.beginPath(); ctx.arc(lx + 5, 340, 220, 0, Math.PI * 2); ctx.fill();
+  });
+  // Frozen pedestrians with umbrellas
+  drawPerson(220, 390, 0.95, '#334155', true);
+  drawPerson(1060, 385, 0.98, '#3f3f46', true);
+  drawPerson(470, 415, 0.72, '#1e293b', true);
+  // Boy standing in awe
+  drawBoy(W / 2, 415, 1.18, time, { shock: 0.45, eyeFlare: 0.75, walk: 0.12 });
+  // Suspended glowing raindrops
+  for (let i = 0; i < 60; i++) {
+    const rx = (i * 137) % W;
+    const ry = (i * 97 + Math.sin(time * 0.4 + i) * 6) % (H - 80);
+    ctx.fillStyle = 'rgba(186,230,253,0.68)';
+    ctx.beginPath(); ctx.ellipse(rx, ry, 2.2, 7.5, -0.15, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// --- Environment 4: Twilight Rooftop Finale ---
+function drawRooftopEnv(time, k) {
+  const sky = ctx.createLinearGradient(0, 0, 0, 480);
+  sky.addColorStop(0, '#060c1d'); sky.addColorStop(1, '#1e3a5f');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // City skyline silhouette
+  for (let i = 0; i < 24; i++) {
+    const bx = i * 56;
+    const bh = 120 + ((i * 73) % 210);
+    ctx.fillStyle = i % 2 === 0 ? '#0b1326' : '#101d38';
+    ctx.fillRect(bx, 480 - bh, 50, bh + 40);
+    ctx.fillStyle = 'rgba(253,230,138,0.45)';
+    for (let wy = 495 - bh; wy < 460; wy += 22) {
+      if ((i + wy) % 3 !== 0) ctx.fillRect(bx + 10, wy, 7, 10);
+      if ((i * 2 + wy) % 4 !== 0) ctx.fillRect(bx + 28, wy, 7, 10);
+    }
+  }
+  // Rooftop concrete floor & railing
+  ctx.fillStyle = '#1f2937'; ctx.fillRect(0, 500, W, 220);
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(0, 445); ctx.lineTo(W, 445); ctx.stroke();
+  for (let x = 20; x < W; x += 64) {
+    ctx.beginPath(); ctx.moveTo(x, 445); ctx.lineTo(x, 505); ctx.stroke();
+  }
+  // Boy seen from behind looking at the silent city
+  drawBoy(W / 2, 420, 1.15, time, { backView: true });
 }
 
 // Kinetic Ifverse word-by-word captions
 function drawKineticCaption(shot, k) {
   const words = shot.text.split(' ');
-  const visibleCount = Math.max(1, Math.min(words.length, Math.floor(k * words.length * 1.45) + 1));
-
+  const visible = Math.max(1, Math.min(words.length, Math.floor(k * words.length * 1.4) + 1));
   ctx.save();
-  ctx.font = '900 42px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '900 40px "Segoe UI", system-ui, sans-serif';
   ctx.textBaseline = 'middle';
-  const spaceW = ctx.measureText(' ').width;
-  const widths = words.map(w => ctx.measureText(w).width);
-  const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * (words.length - 1);
-  let x = (W - totalW) / 2;
-  const y = H - 108;
-
+  const sw = ctx.measureText(' ').width;
+  const ws = words.map(w => ctx.measureText(w).width);
+  const total = ws.reduce((a, b) => a + b, 0) + sw * (words.length - 1);
+  let x = (W - total) / 2;
+  const y = H - 86;
   for (let i = 0; i < words.length; i++) {
-    const w = words[i];
-    const shown = i < visibleCount;
-    const isAccent = w.toLowerCase().includes(shot.accent.toLowerCase());
-    if (shown) {
-      ctx.fillStyle = isAccent ? '#22d3ee' : '#ffffff';
-      ctx.shadowColor = isAccent ? 'rgba(34,211,238,0.8)' : 'rgba(0,0,0,0.95)';
-      ctx.shadowBlur = isAccent ? 20 : 12;
-      ctx.fillText(w, x, y);
+    if (i < visible) {
+      const accent = words[i].toLowerCase().includes(shot.accent.toLowerCase());
+      ctx.fillStyle = accent ? '#22d3ee' : '#ffffff';
+      ctx.shadowColor = accent ? 'rgba(34,211,238,0.85)' : 'rgba(0,0,0,0.95)';
+      ctx.shadowBlur = accent ? 20 : 12;
+      ctx.fillText(words[i], x, y);
     }
-    x += widths[i] + spaceW;
+    x += ws[i] + sw;
   }
   ctx.restore();
 }
@@ -267,63 +462,46 @@ function drawFrame(dt) {
   if (playing && idx !== lastIdx) {
     lastIdx = idx;
     if (shot.shake > 0) {
-      shakeMag = shot.shake;
-      flashAlpha = shot.shake >= 10 ? 0.35 : 0.14;
+      shakeMag = shot.shake; flashAlpha = shot.shake >= 10 ? 0.3 : 0.12;
       playHit(shot.shake >= 10 ? 150 : 95);
     }
     speak(shot.say);
   }
-
   shakeMag = Math.max(0, shakeMag - dt * 24);
   flashAlpha = Math.max(0, flashAlpha - dt * 1.6);
 
-  const sx = (Math.random() - 0.5) * shakeMag + Math.sin(t * 1.4) * 1.2;
-  const sy = (Math.random() - 0.5) * shakeMag + Math.cos(t * 1.1) * 1.0;
-
-  ctx.fillStyle = '#020408';
-  ctx.fillRect(0, 0, W, H);
+  const sx = (Math.random() - 0.5) * shakeMag;
+  const sy = (Math.random() - 0.5) * shakeMag;
 
   ctx.save();
   ctx.translate(sx, sy);
-  drawCover(imgs[shot.img], lerp(shot.z0, shot.z1, k), lerp(shot.x0, shot.x1, k), lerp(shot.y0, shot.y1, k), 1);
-
-  // Subtle floating dust
-  for (const p of dust) {
-    const px = (p.x + t * p.s * 0.45) % W;
-    const py = (p.y + Math.sin(t * 0.8 + p.x) * 10) % H;
-    ctx.fillStyle = `rgba(186, 230, 253, ${p.a})`;
-    ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
-  }
+  if (shot.env === 'closeup') drawCloseupEnv(t, k, idx >= 1);
+  else if (shot.env === 'kitchen') drawKitchenEnv(t, k);
+  else if (shot.env === 'street') drawStreetEnv(t, k);
+  else drawRooftopEnv(t, k);
   ctx.restore();
 
   if (flashAlpha > 0) {
-    ctx.fillStyle = `rgba(165, 243, 252, ${flashAlpha})`;
+    ctx.fillStyle = `rgba(165,243,252,${flashAlpha})`;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Dark bottom gradient for readable kinetic text
-  const sg = ctx.createLinearGradient(0, H - 220, 0, H);
-  sg.addColorStop(0, 'rgba(2,4,8,0)');
-  sg.addColorStop(1, 'rgba(2,4,8,0.88)');
-  ctx.fillStyle = sg;
-  ctx.fillRect(0, H - 220, W, 220);
+  // Bottom gradient for readable captions
+  const sg = ctx.createLinearGradient(0, H - 190, 0, H);
+  sg.addColorStop(0, 'rgba(2,4,8,0)'); sg.addColorStop(1, 'rgba(2,4,8,0.86)');
+  ctx.fillStyle = sg; ctx.fillRect(0, H - 190, W, 190);
 
-  // Minimal top HUD
+  // Minimal HUD ring
   ctx.save();
   ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.arc(54, 58, 17, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(54, 56, 17, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = '#22d3ee';
-  ctx.beginPath(); ctx.arc(54, 58, 17, -Math.PI / 2, -Math.PI / 2 + (t / DURATION) * Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(54, 56, 17, -Math.PI / 2, -Math.PI / 2 + (t / DURATION) * Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#67e8f9'; ctx.font = '800 13px "Segoe UI", sans-serif';
-  ctx.fillText(shot.tag, 82, 55);
+  ctx.fillText(shot.tag, 82, 53);
   ctx.fillStyle = 'rgba(226,232,240,0.8)'; ctx.font = '600 12px "Segoe UI", sans-serif';
-  ctx.fillText(`РЕАКЦИЯ: ${shot.ms} ms`, 82, 72);
+  ctx.fillText(`РЕАКЦИЯ: ${shot.ms} ms`, 82, 70);
   ctx.restore();
-
-  // Letterbox
-  ctx.fillStyle = '#020408';
-  ctx.fillRect(0, 0, W, 20);
-  ctx.fillRect(0, H - 20, W, 20);
 
   drawKineticCaption(shot, k);
 }
@@ -349,15 +527,13 @@ function loop(ts) {
 
 const overlay = document.getElementById('startOverlay');
 document.getElementById('playBtn').onclick = () => {
-  initAudio();
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   overlay.classList.add('hidden');
   t = 0; lastIdx = -1; playing = true;
   document.getElementById('toggleBtn').textContent = 'Пауза';
 };
 document.getElementById('toggleBtn').onclick = () => {
-  initAudio();
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   if (t >= DURATION) { t = 0; lastIdx = -1; }
   playing = !playing;
   if (!playing && 'speechSynthesis' in window) window.speechSynthesis.cancel();

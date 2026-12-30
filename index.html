@@ -3,559 +3,444 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Ifverse — Что, если реакция в 10 раз быстрее? (Pure HTML)</title>
+<title>3D Stickman — Урок логики (9:16)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%;
-    background: #020408;
-    color: #f8fafc;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #1a1917;
+    display: flex; align-items: center; justify-content: center;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    font-family: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
   }
-  .stage-wrap {
+  .frame {
     position: relative;
-    width: min(100vw, 177.78vh);
-    height: min(100vh, 56.25vw);
-    background: #050811;
-    box-shadow: 0 30px 90px rgba(0,0,0,0.95);
+    height: min(96vh, 177.78vw);
+    width: min(96vw, 54vh);
+    aspect-ratio: 9 / 16;
+    background: #E9E4DA;
+    border-radius: 16px;
     overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.65);
   }
   canvas { width: 100%; height: 100%; display: block; }
-  .overlay-start {
+  .caption {
+    position: absolute;
+    left: 6%; right: 6%; bottom: 11%;
+    text-align: center;
+    font-weight: 900;
+    font-size: clamp(18px, 3.2vh, 29px);
+    line-height: 1.18;
+    color: #FFFFFF;
+    -webkit-text-stroke: 2px #111111;
+    paint-order: stroke fill;
+    text-shadow: 0 3px 0 #111111, 0 6px 18px rgba(0,0,0,0.35);
+    pointer-events: none;
+  }
+  .caption .acc { color: #F2B84B; }
+  .hud {
+    position: absolute; top: 14px; left: 14px; right: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none;
+  }
+  .pill {
+    background: rgba(17,17,17,0.68); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 5px 10px;
+    border-radius: 999px; letter-spacing: 0.05em;
+  }
+  .start {
     position: absolute; inset: 0;
-    background: radial-gradient(circle at center, rgba(10,20,42,0.7), rgba(2,4,8,0.95));
+    background: rgba(233,228,218,0.9);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 18px; z-index: 10; transition: opacity 0.5s ease;
+    gap: 14px; z-index: 10; transition: opacity 0.3s ease;
   }
-  .overlay-start.hidden { opacity: 0; pointer-events: none; }
-  .badge {
-    font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase;
-    color: #67e8f9; border: 1px solid rgba(103,232,249,0.45);
-    padding: 6px 16px; border-radius: 999px; background: rgba(6,182,212,0.14);
-  }
-  .title {
-    font-size: clamp(22px, 3.6vw, 46px); font-weight: 900; text-align: center;
-    max-width: 82%; line-height: 1.12; text-shadow: 0 4px 32px rgba(0,0,0,0.9);
-  }
+  .start.hidden { opacity: 0; pointer-events: none; }
+  .start h1 { font-size: 22px; color: #111111; text-align: center; padding: 0 20px; }
   .btn {
     cursor: pointer; border: none;
-    background: linear-gradient(135deg, #06b6d4, #3b82f6);
-    color: #fff; font-weight: 800; font-size: 16px; padding: 13px 38px;
-    border-radius: 999px; letter-spacing: 0.06em;
-    box-shadow: 0 10px 32px rgba(6,182,212,0.5);
+    background: #111111; color: #F2B84B;
+    font-weight: 800; font-size: 15px;
+    padding: 12px 30px; border-radius: 999px;
+    letter-spacing: 0.05em;
   }
-  .controls {
-    position: absolute; left: 0; right: 0; bottom: 0;
-    padding: 10px 18px; display: flex; align-items: center; gap: 10px;
-    background: linear-gradient(to top, rgba(2,4,8,0.92), transparent);
-    opacity: 0; transition: opacity 0.25s ease; z-index: 5;
-  }
-  .stage-wrap:hover .controls { opacity: 1; }
-  .ctrl-btn {
-    background: rgba(255,255,255,0.12); color: #fff;
-    border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
-    padding: 5px 11px; font-size: 12px; cursor: pointer; white-space: nowrap;
-  }
-  .ctrl-btn.active { border-color: #22d3ee; color: #67e8f9; }
-  .progress-bar {
-    flex: 1; height: 5px; background: rgba(255,255,255,0.18);
-    border-radius: 99px; overflow: hidden; cursor: pointer;
-  }
-  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22d3ee, #60a5fa, #a78bfa); }
-  .time-label { font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<div class="stage-wrap">
-  <canvas id="c" width="1280" height="720"></canvas>
-  <div class="overlay-start" id="startOverlay">
-    <div class="badge">IFVERSE • PURE HTML 2D</div>
-    <div class="title">ЧТО, ЕСЛИ ТВОЯ РЕАКЦИЯ СТАЛА В 10 РАЗ БЫСТРЕЕ?</div>
-    <button class="btn" id="playBtn">▶ СМОТРЕТЬ</button>
+<div class="frame" id="frame">
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="pill" id="sceneTag">1 / УРОК</div>
+    <div class="pill" id="timer">0:00 / 0:48</div>
   </div>
-  <div class="controls">
-    <button class="ctrl-btn" id="toggleBtn">Пауза</button>
-    <button class="ctrl-btn" id="restartBtn">Сначала</button>
-    <button class="ctrl-btn active" id="voiceBtn">🔊 Диктор</button>
-    <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
-    <div class="time-label" id="timeLabel">0:00 / 1:12</div>
+  <div class="caption" id="caption"></div>
+  <div class="start" id="startOverlay">
+    <h1>Урок логики (9:16)</h1>
+    <button class="btn" id="playBtn">▶ СМОТРЕТЬ</button>
   </div>
 </div>
 
-<script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const DURATION = 48.0;
 const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-const W = 1280, H = 720;
-const DURATION = 72;
+const frameEl = document.getElementById('frame');
 
-const SHOTS = [
-  { start: 0,  end: 8,  env: 'closeup', tag: 'ВОПРОС',    ms: 250, shake: 0,  accent: '250',      say: 'Обычный человек реагирует за двести пятьдесят миллисекунд.', text: 'Обычный человек реагирует за 250 мс.' },
-  { start: 8,  end: 16, env: 'closeup', tag: 'СДВИГ',     ms: 120, shake: 12, accent: 'замирает', say: 'Но однажды всё вокруг внезапно замирает.', text: 'Но однажды всё вокруг замирает.' },
-  { start: 16, end: 25, env: 'kitchen', tag: 'КУХНЯ',     ms: 25,  shake: 10, accent: '10',       say: 'Твоя реакция теперь в десять раз быстрее. Двадцать пять миллисекунд.', text: 'Твоя реакция в 10 раз быстрее.' },
-  { start: 25, end: 34, env: 'kitchen', tag: 'МОМЕНТ',    ms: 25,  shake: 14, accent: 'кружку',   say: 'Ты ловишь падающую кружку, ещё не успев подумать.', text: 'Ты ловишь кружку, не успев подумать.' },
-  { start: 34, end: 43, env: 'street',  tag: 'УЛИЦА',     ms: 25,  shake: 6,  accent: 'дождь',    say: 'На улице идёт дождь. Но для тебя каждая капля висит в воздухе.', text: 'На улице дождь висит в воздухе.' },
-  { start: 43, end: 52, env: 'street',  tag: 'ПРОХОЖИЕ',  ms: 25,  shake: 3,  accent: 'застыли',  say: 'Люди вокруг застыли посреди шага, словно статуи.', text: 'Люди вокруг застыли посреди шага.' },
-  { start: 52, end: 62, env: 'rooftop', tag: 'ГОРОД',     ms: 25,  shake: 0,  accent: 'фото',     say: 'Весь город превращается в застывшую фотографию.', text: 'Весь город — застывшее фото.' },
-  { start: 62, end: 72, env: 'rooftop', tag: 'ФИНАЛ',     ms: 25,  shake: 0,  accent: 'тишина',   say: 'Самое страшное — не скорость. А тишина, в которой ты остался один.', text: 'Страшна не скорость. А тишина.' },
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#B9C6CF');
+const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
+
+// Soft window lighting
+scene.add(new THREE.HemisphereLight('#FFFDF7', '#CFC8BA', 0.95));
+const sun = new THREE.DirectionalLight('#FFF8E7', 1.25);
+sun.position.set(5, 9, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 25;
+sun.shadow.camera.left = -6; sun.shadow.camera.right = 6;
+sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -6;
+sun.shadow.radius = 5;
+scene.add(sun);
+
+// --- Upgraded 3D Classroom ---
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(16, 16),
+  new THREE.MeshStandardMaterial({ color: '#E9E4DA', roughness: 0.95 })
+);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// Soft rug under teacher zone
+const rug = new THREE.Mesh(
+  new THREE.BoxGeometry(3.4, 0.03, 1.8),
+  new THREE.MeshStandardMaterial({ color: '#B9C6CF', roughness: 0.95 })
+);
+rug.position.set(0.3, 0.015, -1.1); rug.receiveShadow = true; scene.add(rug);
+
+const backWall = new THREE.Mesh(
+  new THREE.BoxGeometry(10, 5.8, 0.25),
+  new THREE.MeshStandardMaterial({ color: '#CFC8BA', roughness: 0.92 })
+);
+backWall.position.set(0, 2.9, -2.2); backWall.receiveShadow = true; scene.add(backWall);
+
+// Window on the left wall
+const sideWall = new THREE.Mesh(
+  new THREE.BoxGeometry(0.25, 5.8, 10),
+  new THREE.MeshStandardMaterial({ color: '#DED8CB', roughness: 0.92 })
+);
+sideWall.position.set(-3.2, 2.9, 1.5); sideWall.receiveShadow = true; scene.add(sideWall);
+
+const winGlass = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, 1.8, 2.2),
+  new THREE.MeshBasicMaterial({ color: '#DDF0FA' })
+);
+winGlass.position.set(-3.04, 2.6, -0.1); scene.add(winGlass);
+
+// Chalkboard
+function makeBoardTexture(sub) {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#24343B'; cx.fillRect(0, 0, 1024, 512);
+  cx.strokeStyle = '#6C6A66'; cx.lineWidth = 22; cx.strokeRect(11, 11, 1002, 490);
+  cx.fillStyle = '#FFFFFF'; cx.font = '900 132px Montserrat, Segoe UI, sans-serif';
+  cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.fillText('2 + 2 = 5', 512, 200);
+  if (sub) {
+    cx.fillStyle = '#F2B84B'; cx.font = '900 76px Montserrat, Segoe UI, sans-serif';
+    cx.fillText(sub, 512, 355);
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const boardMat = new THREE.MeshStandardMaterial({ map: makeBoardTexture(''), roughness: 0.9 });
+const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.7, 0.1), boardMat);
+board.position.set(0.1, 2.35, -2.02); board.castShadow = true; board.receiveShadow = true; scene.add(board);
+
+// Bookshelf on right
+const shelf = new THREE.Mesh(
+  new THREE.BoxGeometry(1.1, 1.9, 0.45),
+  new THREE.MeshStandardMaterial({ color: '#9E8C76', roughness: 0.85 })
+);
+shelf.position.set(2.55, 0.95, -1.85); shelf.castShadow = true; shelf.receiveShadow = true; scene.add(shelf);
+['#E25D4F', '#F2B84B', '#2F6B7A'].forEach((c, i) => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.3), new THREE.MeshStandardMaterial({ color: c }));
+  b.position.set(2.28 + i * 0.24, 1.25, -1.8); b.castShadow = true; scene.add(b);
+});
+
+// Two Student Desks
+function makeDesk(x, z) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.1, 0.82), new THREE.MeshStandardMaterial({ color: '#F2B84B', roughness: 0.75 }));
+  top.position.y = 0.88; top.castShadow = true; top.receiveShadow = true; g.add(top);
+  const legGeo = new THREE.BoxGeometry(0.08, 0.88, 0.08);
+  const legMat = new THREE.MeshStandardMaterial({ color: '#6C6A66', roughness: 0.8 });
+  [[-0.58,-0.33],[0.58,-0.33],[-0.58,0.33],[0.58,0.33]].forEach(([lx,lz]) => {
+    const leg = new THREE.Mesh(legGeo, legMat); leg.position.set(lx, 0.44, lz); leg.castShadow = true; g.add(leg);
+  });
+  g.position.set(x, 0, z); scene.add(g);
+}
+makeDesk(-0.95, 0.55);
+makeDesk(1.15, 0.65);
+
+// --- Upgraded Student Avatar (outfit + expressive eyes + brows) ---
+function createBoyAvatar() {
+  const root = new THREE.Group();
+  const skinMat  = new THREE.MeshBasicMaterial({ color: '#E9BFA0' });
+  const hairMat  = new THREE.MeshBasicMaterial({ color: '#4E3422' });
+  const shirtMat = new THREE.MeshBasicMaterial({ color: '#8FA3B8' });
+  const teeMat   = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  const jeansMat = new THREE.MeshBasicMaterial({ color: '#1B314F' });
+  const shoeMat  = new THREE.MeshBasicMaterial({ color: '#F4F6F9' });
+  const eyeMat   = new THREE.MeshBasicMaterial({ color: '#1A1A1A' });
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 24, 24), skinMat);
+  head.scale.set(1, 1.02, 0.62); head.position.y = 1.66; head.castShadow = true; root.add(head);
+
+  // Hair cap
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+  hair.scale.set(1.02, 1.06, 0.66); hair.position.set(0, 1.69, -0.01); hair.castShadow = true; root.add(hair);
+
+  // Eyes & mouth attached in FRONT of head sphere (z = 0.235 so never buried!)
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), eyeMat);
+  eyeL.position.set(-0.08, 0.01, 0.235); head.add(eyeL);
+  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), eyeMat);
+  eyeR.position.set(0.08, 0.01, 0.235); head.add(eyeR);
+  // Subtle eyebrows
+  const browMat = new THREE.MeshBasicMaterial({ color: '#4E3422' });
+  const browL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.016, 0.02), browMat);
+  browL.position.set(-0.08, 0.068, 0.235); head.add(browL);
+  const browR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.016, 0.02), browMat);
+  browR.position.set(0.08, 0.068, 0.235); head.add(browR);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.02, 0.02), new THREE.MeshBasicMaterial({ color: '#6E3B2B' }));
+  mouth.position.set(0, -0.09, 0.235); head.add(mouth);
+
+  // White tee + open blue-grey shirt + collar
+  const tee = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.66, 0.15), teeMat);
+  tee.position.y = 1.1; tee.castShadow = true; root.add(tee);
+  const shirtL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.69, 0.17), shirtMat);
+  shirtL.position.set(-0.145, 1.1, 0); shirtL.castShadow = true; root.add(shirtL);
+  const shirtR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.69, 0.17), shirtMat);
+  shirtR.position.set(0.145, 1.1, 0); shirtR.castShadow = true; root.add(shirtR);
+
+  // Belt
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.17), new THREE.MeshBasicMaterial({ color: '#2B2118' }));
+  belt.position.y = 0.77; root.add(belt);
+
+  function arm() {
+    const p = new THREE.Group();
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), shirtMat);
+    p.add(cap);
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.04, 0.3, 12), shirtMat);
+    sleeve.position.y = -0.15; sleeve.castShadow = true; p.add(sleeve);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.26, 12), skinMat);
+    fore.position.y = -0.42; fore.castShadow = true; p.add(fore);
+    return p;
+  }
+  function leg() {
+    const p = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.05, 0.68, 12), jeansMat);
+    m.position.y = -0.34; m.castShadow = true; p.add(m);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.23), shoeMat);
+    shoe.position.set(0, -0.68, 0.05); p.add(shoe);
+    return p;
+  }
+
+  const armL = arm(); armL.position.set(-0.18, 1.36, 0); root.add(armL);
+  const armR = arm(); armR.position.set(0.18, 1.36, 0);  root.add(armR);
+  const legL = leg(); legL.position.set(-0.095, 0.75, 0); root.add(legL);
+  const legR = leg(); legR.position.set(0.095, 0.75, 0);  root.add(legR);
+
+  return { root, head, eyeL, eyeR, mouth, armL, armR, legL, legR };
+}
+
+// --- Upgraded Black Teacher (glasses + tie + pointer/chalk) ---
+function createTeacher() {
+  const root = new THREE.Group();
+  const black = new THREE.MeshBasicMaterial({ color: '#111111' });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 24, 24), black);
+  head.scale.set(1, 1.02, 0.5); head.position.y = 1.66; head.castShadow = true; root.add(head);
+
+  // Glasses (white frames in FRONT of black head sphere at z = 0.235)
+  const glassMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  const glL = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.014, 8, 18), glassMat);
+  glL.position.set(-0.075, 0.02, 0.235); head.add(glL);
+  const glR = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.014, 8, 18), glassMat);
+  glR.position.set(0.075, 0.02, 0.235); head.add(glR);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.014, 0.014), glassMat);
+  bridge.position.set(0, 0.02, 0.235); head.add(bridge);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.042, 0.75, 12), black);
+  torso.position.y = 1.08; torso.castShadow = true; root.add(torso);
+
+  // Red tie accent
+  const tie = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.04), new THREE.MeshBasicMaterial({ color: '#E25D4F' }));
+  tie.position.set(0, 1.24, 0.04); root.add(tie);
+
+  function limb(len) {
+    const p = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.032, len, 10), black);
+    m.position.y = -len / 2; m.castShadow = true; p.add(m); return p;
+  }
+  const armL = limb(0.58); armL.position.set(-0.06, 1.42, 0); root.add(armL);
+  // White chalk in left hand
+  const chalk = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 8), new THREE.MeshBasicMaterial({ color: '#F2B84B' }));
+  chalk.position.set(0, -0.58, 0.04); chalk.rotation.x = Math.PI / 2; armL.add(chalk);
+
+  const armR = limb(0.58); armR.position.set(0.06, 1.42, 0); root.add(armR);
+  const legL = limb(0.72); legL.position.set(-0.06, 0.72, 0); root.add(legL);
+  const legR = limb(0.72); legR.position.set(0.06, 0.72, 0); root.add(legR);
+
+  return { root, head, armL, armR, legL, legR };
+}
+
+const student = createBoyAvatar();
+student.root.position.set(-0.95, 0, 1.05);
+scene.add(student.root);
+
+const teacher = createTeacher();
+teacher.root.position.set(0.85, 0, -1.15);
+scene.add(teacher.root);
+
+function resize() {
+  const r = frameEl.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Faster, punchier 48s script (12 x ~4s chapters!)
+const CHAPTERS = [
+  { s: 0,  e: 4,  tag: '1 / УРОК',     cap: 'Проверяем <span class="acc">логику</span>!', say: 'Сегодня проверяем логику!', who: 't', cx: 0.55, cy: 2.3, cz: 5.2, lx: 0, ly: 1.5, lz: -0.8, board: '' },
+  { s: 4,  e: 8,  tag: '2 / ДОСКА',    cap: '2 + 2 = <span class="acc">5</span>.', say: 'Два плюс два — пять!', who: 't', cx: 0.25, cy: 2.2, cz: 4.5, lx: 0.2, ly: 1.7, lz: -1.6, board: '' },
+  { s: 8,  e: 12, tag: '3 / ВОПРОС',   cap: 'Но ведь это <span class="acc">4</span>!', say: 'Но ведь это четыре!', who: 's', cx: -0.7, cy: 2.1, cz: 3.9, lx: -0.6, ly: 1.5, lz: 0.3, board: '' },
+  { s: 12, e: 16, tag: '4 / НАЛОГ',    cap: 'Без <span class="acc">налога</span>!', say: 'Правильно. Без налога!', who: 't', cx: 0.55, cy: 2.1, cz: 3.7, lx: 0.4, ly: 1.65, lz: -1.2, board: '...с налогом.' },
+  { s: 16, e: 20, tag: '5 / ПАЛЬЦЫ',   cap: 'Посчитай на <span class="acc">пальцах</span>!', say: 'Посчитай на пальцах!', who: 's', cx: -0.8, cy: 2.05, cz: 3.5, lx: -0.65, ly: 1.5, lz: 0.4, board: '...с налогом.' },
+  { s: 20, e: 24, tag: '6 / КОМИССИЯ', cap: 'Один — на <span class="acc">комиссию</span>.', say: 'Один палец — на комиссию!', who: 't', cx: 0.65, cy: 2.2, cz: 4.3, lx: 0.2, ly: 1.55, lz: -1.0, board: '+ комиссия' },
+  { s: 24, e: 28, tag: '7 / ШОК',      cap: 'У меня всего <span class="acc">10</span>!', say: 'У меня всего десять!', who: 's', cx: -0.65, cy: 2.15, cz: 4.0, lx: -0.55, ly: 1.5, lz: 0.3, board: '+ комиссия' },
+  { s: 28, e: 32, tag: '8 / ПРОМОКОД', cap: 'А <span class="acc">промокод</span> есть?', say: 'А промокод есть?', who: 's', cx: -0.5, cy: 2.05, cz: 3.7, lx: -0.4, ly: 1.48, lz: 0.2, board: '+ комиссия' },
+  { s: 32, e: 36, tag: '9 / ПОДПИСКА', cap: 'Только <span class="acc">PREMIUM</span>.', say: 'Только по премиум-подписке!', who: 't', cx: 0.6, cy: 2.15, cz: 3.9, lx: 0.4, ly: 1.6, lz: -1.2, board: 'PREMIUM 999₽' },
+  { s: 36, e: 40, tag: '10 / ПОБЕГ',   cap: 'Я на <span class="acc">физру</span>!', say: 'Всё, я на физру!', who: 's', cx: -0.3, cy: 2.25, cz: 4.8, lx: -0.6, ly: 1.5, lz: 0.1, board: 'PREMIUM 999₽' },
+  { s: 40, e: 44, tag: '11 / ШТРАФ',   cap: 'Ещё <span class="acc">2</span> круга!', say: 'За бег — ещё два круга!', who: 't', cx: 0.5, cy: 2.2, cz: 4.4, lx: 0.2, ly: 1.6, lz: -1.0, board: '2 + 2 = 5' },
+  { s: 44, e: 48, tag: '12 / ФИНАЛ',   cap: 'Всё равно <span class="acc">5</span>!', say: 'В итоге всё равно пять!', who: 't', cx: 0.15, cy: 2.35, cz: 5.0, lx: 0, ly: 1.6, lz: -0.8, board: 'ИТОГ: 5' },
 ];
-
-let playing = false, voiceEnabled = true, t = 0, lastTs = 0, lastIdx = -1;
-let shakeMag = 0, flashAlpha = 0, audioCtx = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
-const easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
-}
+let t = 0, playing = false, lastTs = 0, lastBeat = -1, lastBoardText = '', audioCtx = null;
+const captionEl = document.getElementById('caption');
+const sceneTagEl = document.getElementById('sceneTag');
+const timerEl = document.getElementById('timer');
 
 function initAudio() {
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
-  const f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
-  o1.type = 'sawtooth'; o1.frequency.value = 55;
-  o2.type = 'triangle'; o2.frequency.value = 82.4;
-  f.type = 'lowpass'; f.frequency.value = 175;
-  g.gain.value = 0.032;
-  o1.connect(f); o2.connect(f); f.connect(g); g.connect(audioCtx.destination);
-  o1.start(); o2.start();
 }
-
-function playHit(freq = 120) {
+function playTone(freq, dur = 0.18, vol = 0.12, type = 'triangle') {
   if (!audioCtx || audioCtx.state !== 'running') return;
   const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  o.frequency.exponentialRampToValueAtTime(32, audioCtx.currentTime + 0.4);
-  g.gain.setValueAtTime(0.22, audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start(); o.stop(audioCtx.currentTime + 0.4);
+  o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(Math.max(45, freq * 0.5), audioCtx.currentTime + dur);
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+}
+// Preload real neural Russian voiceover MP3s (generated via edge-tts)
+const voiceTracks = CHAPTERS.map((_, i) => {
+  const a = new Audio(`audio/line_${i}.mp3`);
+  a.preload = 'auto';
+  return a;
+});
+function stopVoices() {
+  voiceTracks.forEach(a => { try { a.pause(); a.currentTime = 0; } catch (_) {} });
+}
+function playVoice(idx) {
+  stopVoices();
+  const a = voiceTracks[idx];
+  if (a) a.play().catch(() => {});
 }
 
-function speak(text) {
-  if (!voiceEnabled || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU'; u.rate = 0.96; u.pitch = 0.86;
-  const ru = window.speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
-  if (ru) u.voice = ru;
-  window.speechSynthesis.speak(u);
-}
+function updateScene(sec) {
+  const ch = CHAPTERS.find(c => sec >= c.s && sec < c.e) || CHAPTERS[CHAPTERS.length - 1];
+  const idx = CHAPTERS.indexOf(ch);
+  const local = clamp((sec - ch.s) / (ch.e - ch.s), 0, 1);
 
-// --- Analog Wall Clock ---
-function drawClock(x, y, r, frozen, time) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#e2e8f0';
-  ctx.beginPath(); ctx.arc(0, 0, r - 6, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * (r - 16), Math.sin(a) * (r - 16));
-    ctx.lineTo(Math.cos(a) * (r - 9), Math.sin(a) * (r - 9));
-    ctx.stroke();
+  if (playing && lastBeat !== idx) {
+    lastBeat = idx;
+    playTone(ch.who === 't' ? 250 : 560, 0.16, 0.11, ch.who === 't' ? 'sawtooth' : 'sine');
+    playVoice(idx);
   }
-  const sec = frozen ? 1.8 : time * 1.4;
-  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(-1.1) * (r * 0.45), Math.sin(-1.1) * (r * 0.45)); ctx.stroke();
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(0.4) * (r * 0.68), Math.sin(0.4) * (r * 0.68)); ctx.stroke();
-  ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(sec) * (r * 0.78), Math.sin(sec) * (r * 0.78)); ctx.stroke();
-  ctx.restore();
-}
-
-// --- 2D Boy Character (exact reference outfit) ---
-function drawBoy(x, y, scale, time, opts = {}) {
-  const { blink = false, shock = 0, armRaise = 0, eyeFlare = 0, backView = false, walk = 0 } = opts;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  const breathe = Math.sin(time * 2.4) * 2;
-  const leg = Math.sin(time * 5) * 10 * walk;
-
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.beginPath(); ctx.ellipse(0, 198, 52, 11, 0, 0, Math.PI * 2); ctx.fill();
-
-  // Legs (dark jeans)
-  ctx.fillStyle = '#1b314f'; ctx.strokeStyle = '#0d192b'; ctx.lineWidth = 2.4;
-  roundRect(-29, 86, 25, 96 - leg * 0.15, 9); ctx.fill(); ctx.stroke();
-  roundRect(4, 86, 25, 96 + leg * 0.15, 9); ctx.fill(); ctx.stroke();
-  // Sneakers
-  ctx.fillStyle = '#f1f5f9'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
-  roundRect(-34, 178 - leg * 0.15, 34, 17, 7); ctx.fill(); ctx.stroke();
-  roundRect(2, 178 + leg * 0.15, 35, 17, 7); ctx.fill(); ctx.stroke();
-
-  ctx.save();
-  ctx.translate(0, breathe);
-
-  if (backView) {
-    // Back of light blue-grey shirt
-    ctx.fillStyle = '#8fa3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
-    roundRect(-36, -2, 72, 92, 10); ctx.fill(); ctx.stroke();
-    // Arms
-    roundRect(-50, 6, 17, 70, 7); ctx.fill(); ctx.stroke();
-    roundRect(33, 6, 17, 70, 7); ctx.fill(); ctx.stroke();
-    // Head back
-    ctx.fillStyle = '#523826'; ctx.strokeStyle = '#2d1e14';
-    ctx.beginPath(); ctx.ellipse(0, -54, 32, 37, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else {
-    // White tee
-    ctx.fillStyle = '#f1f5f9'; roundRect(-22, -2, 44, 92, 8); ctx.fill();
-    // Open light blue-grey shirt
-    ctx.fillStyle = '#8fa3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-10, -2); ctx.lineTo(-12, 92); ctx.lineTo(-36, 90); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(10, -2); ctx.lineTo(12, 92); ctx.lineTo(36, 90); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Left arm
-    ctx.save(); ctx.translate(-35, 8); ctx.rotate(0.08 + walk * Math.sin(time * 5) * 0.2);
-    ctx.fillStyle = '#8fa3b8'; roundRect(-14, -4, 19, 44, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ecc0a1'; roundRect(-11, 40, 14, 34, 6); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(-4, 78, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
-    // Right arm (reaches out to catch mug)
-    ctx.save(); ctx.translate(35, 8); ctx.rotate(-0.08 - armRaise * 1.15);
-    ctx.fillStyle = '#8fa3b8'; roundRect(-5, -4, 19, 44, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ecc0a1'; roundRect(-3, 40, 14, 34, 6); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(4, 78, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
-
-    // Neck & Head
-    ctx.fillStyle = '#e5b493'; roundRect(-10, -16, 20, 20, 5); ctx.fill();
-    ctx.save(); ctx.translate(0, -54);
-    ctx.fillStyle = '#e7b999'; ctx.strokeStyle = '#5c3c28'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(-34, 3, 7, 11, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(34, 3, 7, 11, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f0c7a8'; ctx.strokeStyle = '#4a3121'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.ellipse(0, 0, 32, 37, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    // Hair
-    ctx.fillStyle = '#523826';
-    ctx.beginPath();
-    ctx.moveTo(-31, -8); ctx.quadraticCurveTo(-34, -36, -12, -40);
-    ctx.quadraticCurveTo(4, -44, 24, -36); ctx.quadraticCurveTo(34, -29, 31, -8);
-    ctx.quadraticCurveTo(22, -22, 6, -24); ctx.quadraticCurveTo(-16, -24, -31, -8);
-    ctx.closePath(); ctx.fill();
-    // Brows & Eyes
-    ctx.strokeStyle = '#3d281a'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
-    const b = shock * 4.5;
-    ctx.beginPath(); ctx.moveTo(-19, -9 - b); ctx.lineTo(-7, -10 - b); ctx.moveTo(7, -10 - b); ctx.lineTo(19, -9 - b); ctx.stroke();
-    if (blink) {
-      ctx.strokeStyle = '#1f1610'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(-17, 1); ctx.lineTo(-9, 1); ctx.moveTo(9, 1); ctx.lineTo(17, 1); ctx.stroke();
-    } else {
-      ctx.fillStyle = eyeFlare > 0.3 ? '#06b6d4' : '#23160f';
-      ctx.beginPath(); ctx.ellipse(-13, 1, 4.2, 4.8 + shock * 2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(13, 1, 4.2, 4.8 + shock * 2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = eyeFlare > 0.3 ? '#cffafe' : '#fff';
-      ctx.beginPath(); ctx.arc(-11.5, -0.5, 1.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(14.5, -0.5, 1.5, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.strokeStyle = '#7c4e38'; ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    if (shock > 0.45) { ctx.fillStyle = '#5c3426'; ctx.ellipse(0, 22, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill(); }
-    else { ctx.moveTo(-7, 21); ctx.quadraticCurveTo(0, 23.5, 7, 21); ctx.stroke(); }
-    ctx.restore();
-  }
-  ctx.restore();
-  ctx.restore();
-}
-
-// --- Background Person (Mother / Pedestrian) ---
-function drawPerson(x, y, s, coatColor, umbrella = false) {
-  ctx.save();
-  ctx.translate(x, y); ctx.scale(s, s);
-  ctx.fillStyle = '#0f172a';
-  roundRect(-14, 70, 12, 60, 5); ctx.fill();
-  roundRect(2, 70, 12, 60, 5); ctx.fill();
-  ctx.fillStyle = coatColor;
-  roundRect(-22, 0, 44, 76, 10); ctx.fill();
-  ctx.fillStyle = '#e2bfa3';
-  ctx.beginPath(); ctx.arc(0, -18, 17, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#3b2820';
-  ctx.beginPath(); ctx.arc(0, -24, 17, Math.PI, Math.PI * 2); ctx.fill();
-  if (umbrella) {
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(18, 22); ctx.lineTo(18, -56); ctx.stroke();
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath(); ctx.arc(18, -42, 46, Math.PI, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-// --- Environment 1: Moody Closeup Room ---
-function drawCloseupEnv(time, k, frozen) {
-  const g = ctx.createRadialGradient(W / 2, H * 0.45, 50, W / 2, H * 0.5, 820);
-  g.addColorStop(0, '#12264a'); g.addColorStop(1, '#04070f');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // Subtle doorframe
-  ctx.fillStyle = 'rgba(2,6,18,0.55)'; ctx.fillRect(90, 90, 260, 580);
-  // Blurred analog clock behind boy
-  ctx.save(); ctx.globalAlpha = 0.65; drawClock(980, 250, 96, frozen, time); ctx.restore();
-  drawBoy(W / 2, 480, lerp(2.05, 2.25, k), time, {
-    blink: (time % 3.8 > 3.65),
-    shock: frozen ? 0.8 : 0.15,
-    eyeFlare: frozen ? 0.9 : 0
-  });
-}
-
-// --- Environment 2: Kitchen with Mom & Falling Mug ---
-function drawKitchenEnv(time, k) {
-  // Wall
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#1e293b'); bg.addColorStop(1, '#0f172a');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  // Morning window + warm sunbeam
-  ctx.fillStyle = '#fef3c7'; ctx.fillRect(140, 110, 230, 210);
-  ctx.strokeStyle = '#334155'; ctx.lineWidth = 10; ctx.strokeRect(140, 110, 230, 210);
-  ctx.beginPath(); ctx.moveTo(255, 110); ctx.lineTo(255, 320); ctx.moveTo(140, 215); ctx.lineTo(370, 215); ctx.stroke();
-  const beam = ctx.createLinearGradient(240, 120, 680, 620);
-  beam.addColorStop(0, 'rgba(253,230,138,0.22)'); beam.addColorStop(1, 'rgba(253,230,138,0)');
-  ctx.fillStyle = beam;
-  ctx.beginPath(); ctx.moveTo(140, 110); ctx.lineTo(370, 110); ctx.lineTo(760, 720); ctx.lineTo(300, 720); ctx.closePath(); ctx.fill();
-  // Cabinets & counters
-  ctx.fillStyle = '#334155'; ctx.fillRect(460, 110, 240, 150); ctx.fillRect(80, 400, 480, 220);
-  ctx.fillStyle = '#475569'; ctx.fillRect(72, 390, 496, 20);
-  // Toaster
-  ctx.fillStyle = '#94a3b8'; roundRect(150, 344, 70, 46, 8); ctx.fill();
-  // Wall clock (stopped)
-  drawClock(820, 185, 52, true, time);
-  // Floor
-  ctx.fillStyle = '#1e2430'; ctx.fillRect(0, 600, W, 120);
-  // Dining table
-  ctx.fillStyle = '#5c4033'; ctx.fillRect(780, 440, 380, 24); ctx.fillRect(810, 464, 24, 150); ctx.fillRect(1110, 464, 24, 150);
-  // Frozen Mom in background
-  drawPerson(1000, 330, 1.35, '#a38972', false);
-  // Coffee pot in mom's hand
-  ctx.fillStyle = '#3f2a1d'; roundRect(952, 360, 28, 34, 6); ctx.fill();
-  // Boy lunging to catch mug
-  const reach = easeOut((k - 0.15) * 1.4);
-  drawBoy(590, 410, 1.25, time, { shock: 0.6, armRaise: reach, eyeFlare: 0.9 });
-  // Falling mug + frozen coffee droplets
-  const mugY = lerp(280, 410, reach);
-  const mugX = 760 - reach * 28;
-  ctx.save(); ctx.translate(mugX, mugY); ctx.rotate(lerp(-0.9, -0.1, reach));
-  ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
-  roundRect(-16, -20, 32, 38, 5); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(16, 0, 8, -Math.PI / 2, Math.PI / 2); ctx.stroke();
-  // Frozen coffee splash drops
-  ctx.fillStyle = '#5c341d';
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath(); ctx.arc(-22 + i * 10, -28 - (i % 3) * 14, 4.5, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-// --- Environment 3: Rainy City Street with Pedestrians ---
-function drawStreetEnv(time, k) {
-  const sky = ctx.createLinearGradient(0, 0, 0, 480);
-  sky.addColorStop(0, '#0f172a'); sky.addColorStop(1, '#1e3a5f');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 480);
-  // Wet road
-  ctx.fillStyle = '#111827'; ctx.fillRect(0, 480, W, 240);
-  // Storefront buildings left & right
-  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 110, 320, 390); ctx.fillRect(940, 90, 340, 410);
-  ctx.fillStyle = '#273549'; ctx.fillRect(280, 180, 180, 320); ctx.fillRect(820, 190, 160, 310);
-  // Warm lit windows
-  ctx.fillStyle = 'rgba(253,224,71,0.55)';
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3; c++) {
-      ctx.fillRect(36 + c * 78, 150 + r * 86, 46, 54);
-      ctx.fillRect(980 + c * 86, 130 + r * 92, 48, 58);
-    }
-  }
-  // Streetlamps + warm cones
-  [360, 900].forEach(lx => {
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(lx, 170, 10, 330);
-    ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(lx + 5, 170, 14, 0, Math.PI * 2); ctx.fill();
-    const cone = ctx.createRadialGradient(lx + 5, 170, 10, lx + 5, 380, 220);
-    cone.addColorStop(0, 'rgba(253,230,138,0.24)'); cone.addColorStop(1, 'rgba(253,230,138,0)');
-    ctx.fillStyle = cone; ctx.beginPath(); ctx.arc(lx + 5, 340, 220, 0, Math.PI * 2); ctx.fill();
-  });
-  // Frozen pedestrians with umbrellas
-  drawPerson(220, 390, 0.95, '#334155', true);
-  drawPerson(1060, 385, 0.98, '#3f3f46', true);
-  drawPerson(470, 415, 0.72, '#1e293b', true);
-  // Boy standing in awe
-  drawBoy(W / 2, 415, 1.18, time, { shock: 0.45, eyeFlare: 0.75, walk: 0.12 });
-  // Suspended glowing raindrops
-  for (let i = 0; i < 60; i++) {
-    const rx = (i * 137) % W;
-    const ry = (i * 97 + Math.sin(time * 0.4 + i) * 6) % (H - 80);
-    ctx.fillStyle = 'rgba(186,230,253,0.68)';
-    ctx.beginPath(); ctx.ellipse(rx, ry, 2.2, 7.5, -0.15, 0, Math.PI * 2); ctx.fill();
-  }
-}
-
-// --- Environment 4: Twilight Rooftop Finale ---
-function drawRooftopEnv(time, k) {
-  const sky = ctx.createLinearGradient(0, 0, 0, 480);
-  sky.addColorStop(0, '#060c1d'); sky.addColorStop(1, '#1e3a5f');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  // City skyline silhouette
-  for (let i = 0; i < 24; i++) {
-    const bx = i * 56;
-    const bh = 120 + ((i * 73) % 210);
-    ctx.fillStyle = i % 2 === 0 ? '#0b1326' : '#101d38';
-    ctx.fillRect(bx, 480 - bh, 50, bh + 40);
-    ctx.fillStyle = 'rgba(253,230,138,0.45)';
-    for (let wy = 495 - bh; wy < 460; wy += 22) {
-      if ((i + wy) % 3 !== 0) ctx.fillRect(bx + 10, wy, 7, 10);
-      if ((i * 2 + wy) % 4 !== 0) ctx.fillRect(bx + 28, wy, 7, 10);
-    }
-  }
-  // Rooftop concrete floor & railing
-  ctx.fillStyle = '#1f2937'; ctx.fillRect(0, 500, W, 220);
-  ctx.strokeStyle = '#475569'; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(0, 445); ctx.lineTo(W, 445); ctx.stroke();
-  for (let x = 20; x < W; x += 64) {
-    ctx.beginPath(); ctx.moveTo(x, 445); ctx.lineTo(x, 505); ctx.stroke();
-  }
-  // Boy seen from behind looking at the silent city
-  drawBoy(W / 2, 420, 1.15, time, { backView: true });
-}
-
-// Kinetic Ifverse word-by-word captions
-function drawKineticCaption(shot, k) {
-  const words = shot.text.split(' ');
-  const visible = Math.max(1, Math.min(words.length, Math.floor(k * words.length * 1.4) + 1));
-  ctx.save();
-  ctx.font = '900 40px "Segoe UI", system-ui, sans-serif';
-  ctx.textBaseline = 'middle';
-  const sw = ctx.measureText(' ').width;
-  const ws = words.map(w => ctx.measureText(w).width);
-  const total = ws.reduce((a, b) => a + b, 0) + sw * (words.length - 1);
-  let x = (W - total) / 2;
-  const y = H - 86;
-  for (let i = 0; i < words.length; i++) {
-    if (i < visible) {
-      const accent = words[i].toLowerCase().includes(shot.accent.toLowerCase());
-      ctx.fillStyle = accent ? '#22d3ee' : '#ffffff';
-      ctx.shadowColor = accent ? 'rgba(34,211,238,0.85)' : 'rgba(0,0,0,0.95)';
-      ctx.shadowBlur = accent ? 20 : 12;
-      ctx.fillText(words[i], x, y);
-    }
-    x += ws[i] + sw;
-  }
-  ctx.restore();
-}
-
-function drawFrame(dt) {
-  const shot = SHOTS.find(s => t >= s.start && t < s.end) || SHOTS[SHOTS.length - 1];
-  const idx = SHOTS.indexOf(shot);
-  const k = clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
-
-  if (playing && idx !== lastIdx) {
-    lastIdx = idx;
-    if (shot.shake > 0) {
-      shakeMag = shot.shake; flashAlpha = shot.shake >= 10 ? 0.3 : 0.12;
-      playHit(shot.shake >= 10 ? 150 : 95);
-    }
-    speak(shot.say);
-  }
-  shakeMag = Math.max(0, shakeMag - dt * 24);
-  flashAlpha = Math.max(0, flashAlpha - dt * 1.6);
-
-  const sx = (Math.random() - 0.5) * shakeMag;
-  const sy = (Math.random() - 0.5) * shakeMag;
-
-  ctx.save();
-  ctx.translate(sx, sy);
-  if (shot.env === 'closeup') drawCloseupEnv(t, k, idx >= 1);
-  else if (shot.env === 'kitchen') drawKitchenEnv(t, k);
-  else if (shot.env === 'street') drawStreetEnv(t, k);
-  else drawRooftopEnv(t, k);
-  ctx.restore();
-
-  if (flashAlpha > 0) {
-    ctx.fillStyle = `rgba(165,243,252,${flashAlpha})`;
-    ctx.fillRect(0, 0, W, H);
+  if (lastBoardText !== ch.board) {
+    lastBoardText = ch.board;
+    boardMat.map = makeBoardTexture(ch.board);
+    boardMat.needsUpdate = true;
   }
 
-  // Bottom gradient for readable captions
-  const sg = ctx.createLinearGradient(0, H - 190, 0, H);
-  sg.addColorStop(0, 'rgba(2,4,8,0)'); sg.addColorStop(1, 'rgba(2,4,8,0.86)');
-  ctx.fillStyle = sg; ctx.fillRect(0, H - 190, W, 190);
+  // Calm, grounded poses (no dancing or frantic bouncing!)
+  const easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+  const p = easeOut(Math.min(1, local * 2.5));
+  const breath = Math.sin(sec * 1.4) * 0.015;
 
-  // Minimal HUD ring
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.arc(54, 56, 17, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = '#22d3ee';
-  ctx.beginPath(); ctx.arc(54, 56, 17, -Math.PI / 2, -Math.PI / 2 + (t / DURATION) * Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#67e8f9'; ctx.font = '800 13px "Segoe UI", sans-serif';
-  ctx.fillText(shot.tag, 82, 53);
-  ctx.fillStyle = 'rgba(226,232,240,0.8)'; ctx.font = '600 12px "Segoe UI", sans-serif';
-  ctx.fillText(`РЕАКЦИЯ: ${shot.ms} ms`, 82, 70);
-  ctx.restore();
+  // Student: grounded feet, clean calm gestures
+  student.root.position.y = 0;
+  student.root.position.x = ch.s === 36 ? lerp(-0.95, -0.35, easeOut(local)) : -0.95;
+  student.armR.rotation.z = ch.who === 's' ? lerp(0.18, 1.85, p) : lerp(1.2, 0.16, p);
+  student.armL.rotation.z = -0.14 - breath;
+  student.head.rotation.z = ch.who === 's' ? lerp(0, 0.08, p) : 0;
+  student.legL.rotation.x = ch.s === 36 ? Math.sin(sec * 8) * 0.25 : 0;
+  student.legR.rotation.x = ch.s === 36 ? -Math.sin(sec * 8) * 0.25 : 0;
+  const blink = (sec % 3.4 > 3.28) ? 0.15 : 1;
+  student.eyeL.scale.y = blink; student.eyeR.scale.y = blink;
 
-  drawKineticCaption(shot, k);
-}
+  // Teacher: firmly planted feet, calm deliberate pointing to board
+  teacher.root.position.y = 0;
+  teacher.root.position.x = 0.85;
+  teacher.armL.rotation.z = ch.who === 't' ? lerp(-0.25, -1.65, p) : -0.22 - breath;
+  teacher.armR.rotation.z = 0.18 + breath;
+  teacher.head.rotation.z = ch.who === 't' ? lerp(0, -0.06, p) : 0;
 
-function fmt(sec) {
-  const s = Math.floor(sec);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  // Smooth camera push (pulled back so both heroes & board stay framed in 9:16)
+  camera.position.set(ch.cx + Math.sin(local * Math.PI) * 0.14, ch.cy + 0.1, ch.cz + 1.05 - local * 0.45);
+  camera.lookAt(ch.lx, ch.ly, ch.lz);
+
+  sceneTagEl.textContent = ch.tag;
+  if (captionEl.innerHTML !== ch.cap) captionEl.innerHTML = ch.cap;
+  timerEl.textContent = `0:${String(Math.floor(sec)).padStart(2, '0')} / 0:48`;
 }
 
 function loop(ts) {
   if (!lastTs) lastTs = ts;
-  const dt = Math.min(0.05, (ts - lastTs) / 1000);
-  lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
   if (playing) {
     t += dt;
-    if (t >= DURATION) { t = DURATION; playing = false; document.getElementById('toggleBtn').textContent = 'Смотреть'; }
+    if (t >= DURATION) {
+      t = DURATION; playing = false;
+      document.getElementById('startOverlay').classList.remove('hidden');
+      document.getElementById('playBtn').textContent = '↺ ЕЩЁ РАЗ';
+    }
   }
-  drawFrame(dt);
-  document.getElementById('progressFill').style.width = `${(t / DURATION) * 100}%`;
-  document.getElementById('timeLabel').textContent = `${fmt(t)} / ${fmt(DURATION)}`;
+  updateScene(t);
+  renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
 
-const overlay = document.getElementById('startOverlay');
 document.getElementById('playBtn').onclick = () => {
   initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  overlay.classList.add('hidden');
-  t = 0; lastIdx = -1; playing = true;
-  document.getElementById('toggleBtn').textContent = 'Пауза';
-};
-document.getElementById('toggleBtn').onclick = () => {
-  initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  if (t >= DURATION) { t = 0; lastIdx = -1; }
-  playing = !playing;
-  if (!playing && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-  document.getElementById('toggleBtn').textContent = playing ? 'Пауза' : 'Продолжить';
-};
-document.getElementById('restartBtn').onclick = () => {
-  initAudio(); t = 0; lastIdx = -1; playing = true;
-  document.getElementById('toggleBtn').textContent = 'Пауза';
-};
-document.getElementById('voiceBtn').onclick = (e) => {
-  voiceEnabled = !voiceEnabled;
-  e.target.classList.toggle('active', voiceEnabled);
-  e.target.textContent = voiceEnabled ? '🔊 Диктор' : '🔇 Без диктора';
-  if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-};
-document.getElementById('progressBar').onclick = (e) => {
-  const rect = e.currentTarget.getBoundingClientRect();
-  t = clamp((e.clientX - rect.left) / rect.width, 0, 1) * DURATION;
-  lastIdx = -1;
+  t = 0; lastBeat = -1; playing = true;
+  document.getElementById('startOverlay').classList.add('hidden');
 };
 
-drawFrame(0.016);
+updateScene(0);
+renderer.render(scene, camera);
 requestAnimationFrame(loop);
 </script>
 </body>

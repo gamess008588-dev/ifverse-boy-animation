@@ -1,4 +1,4 @@
-name: Render Animation to MP4
+name: Render 3D Stickman to MP4
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Record HTML animation to MP4 (72s)
+      - name: Record 3D HTML animation (48s, 9:16)
         run: |
           node -e "
           const { chromium } = require('playwright');
@@ -35,23 +35,38 @@ jobs:
           (async () => {
             const browser = await chromium.launch({ headless: true });
             const context = await browser.newContext({
-              viewport: { width: 1280, height: 720 },
-              recordVideo: { dir: 'videos/', size: { width: 1280, height: 720 } }
+              viewport: { width: 720, height: 1280 },
+              recordVideo: { dir: 'videos/', size: { width: 720, height: 1280 } }
             });
             const page = await context.newPage();
             await page.goto('file://' + path.resolve('index.html'));
             await page.click('#playBtn');
-            await page.waitForTimeout(73000);
+            await page.waitForTimeout(49000);
             await context.close();
             await browser.close();
 
             const files = fs.readdirSync('videos').filter(f => f.endsWith('.webm'));
-            execSync('ffmpeg -y -i videos/' + files[0] + ' -c:v libx264 -pix_fmt yuv420p output.mp4', { stdio: 'inherit' });
+            const inputWebm = 'videos/' + files[0];
+
+            // Build exact 48s voiceover track from audio/line_0..11.mp3 (each chapter is 4s)
+            const args = ['-y', '-i', inputWebm];
+            let filter = '';
+            let mixInputs = '';
+            for (let i = 0; i < 12; i++) {
+              args.push('-i', 'audio/line_' + i + '.mp3');
+              const delayMs = i * 4000;
+              filter += '[' + (i + 1) + ':a]adelay=' + delayMs + '|' + delayMs + '[a' + i + '];';
+              mixInputs += '[a' + i + ']';
+            }
+            filter += mixInputs + 'amix=inputs=12:normalize=0:duration=longest[aout]';
+            args.push('-filter_complex', filter, '-map', '0:v', '-map', '[aout]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'output.mp4');
+
+            execSync('ffmpeg ' + args.map(a => '\"' + a + '\"').join(' '), { stdio: 'inherit' });
           })();
           "
 
       - name: Upload MP4 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ifverse-boy-animation-mp4
+          name: stickman-3d-mp4
           path: output.mp4
